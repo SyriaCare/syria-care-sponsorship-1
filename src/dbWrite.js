@@ -268,6 +268,36 @@ export async function insertReportRecord({ orphan, content, userId, files = [] }
   }
 }
 
+/** Change a report's text and photos: `keep` are the stored photos that stay, `files` are new ones. */
+export async function updateReportRecord({ orphan, report, content, keep = report.photos, files = [] }) {
+  const err = keep.length + files.length > REPORT_PHOTO_LIMIT ? `Maksimum ${REPORT_PHOTO_LIMIT} gambar bagi setiap laporan.` : validateReportPhotos(files);
+  if (err) throw new Error(err);
+  const added = [];
+  try {
+    for (const [i, file] of files.entries()) {
+      const path = `reports/${orphan.dbId}/${report.id}/${Date.now()}-${i + 1}.jpg`;
+      const { error } = await supabase.storage.from(REPORT_BUCKET).upload(path, await compressPhoto(file), { contentType: 'image/jpeg', upsert: false });
+      if (error) throw new Error(`Gambar ${i + 1} gagal dimuat naik: ${malayMessage(error)}`);
+      added.push(path);
+    }
+    const saved = await run(supabase.from('development_reports').update({ content: String(content).trim(), photos: [...keep, ...added] })
+      .eq('id', report.id).select('id, orphan_id, title, content, photos, report_date, created_at').single());
+    audit('report.update', 'development_reports', saved.id, { orphan: orphan.id });
+    const dropped = report.photos.filter(p => !keep.includes(p));
+    if (dropped.length) await supabase.storage.from(REPORT_BUCKET).remove(dropped).catch(() => {});
+    return saved;
+  } catch (error) {
+    if (added.length) await supabase.storage.from(REPORT_BUCKET).remove(added).catch(() => {});
+    throw error;
+  }
+}
+
+export async function deleteReportRecord({ orphan, report }) {
+  await run(supabase.from('development_reports').delete().eq('id', report.id).select('id').single());
+  audit('report.delete', 'development_reports', report.id, { orphan: orphan.id });
+  if (report.photos.length) await supabase.storage.from(REPORT_BUCKET).remove(report.photos).catch(() => {});
+}
+
 /** Short-lived links for private report photos (path -> url). */
 export async function signedPhotoUrls(paths, seconds = 3600) {
   if (!paths.length) return {};
