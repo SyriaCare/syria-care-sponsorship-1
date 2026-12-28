@@ -28,7 +28,7 @@ const Field = ({ label, wide = false, children }) => <div className={wide ? 'col
 
 const formatDate = d => d ? new Date(`${d}T00:00:00`).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Belum ditetapkan';
 
-export function OrphanProfilePage({ orphan, sponsors, role, onBack, onEdit, onAssign, onEnd, onConsent, onAddReport, onSponsor }) {
+export function OrphanProfilePage({ orphan, sponsors, role, onBack, onEdit, onAssign, onEnd, onConsent, onAddReport, onEditReport, onDeleteReport, onSponsor }) {
   const sponsor = sponsors.find(s => s.id === orphan.sponsorId);
   const sponsorship = getSponsorshipStatus(orphan);
   const status = { active: 'Aktif', expiring: 'Hampir tamat', inactive: 'Tidak aktif' }[sponsorship];
@@ -93,7 +93,7 @@ export function OrphanProfilePage({ orphan, sponsors, role, onBack, onEdit, onAs
 
       {orphan.notes && <div className="mt-4 rounded-xl bg-slate-50 p-4 text-xs"><p className="font-semibold text-slate-600">Catatan</p><p className="mt-2 leading-relaxed text-slate-500">{orphan.notes}</p></div>}</section>
       <section className="card p-5"><div className="flex items-center gap-2"><WalletCards size={18} className="text-teal-600" /><h2 className="text-sm font-bold">Tempoh & Dokumen</h2></div><div className="mt-4 rounded-xl bg-teal-50 p-4 text-xs"><p className="font-semibold text-teal-700">Pakej {orphan.durationMonths} bulan · Bayaran bulanan</p><p className="mt-2 text-teal-700">{formatDate(orphan.startDate)} — {formatDate(orphan.endDate)}</p></div>{!orphan.sponsorId ? <p className="mt-4 text-xs text-slate-400">Surat persetujuan tersedia selepas penaja dipadankan.</p> : role === 'admin' ? <button onClick={() => onConsent(orphan)} className="btn btn-primary mt-4 w-full text-xs"><FileSignature size={16} />Urus Surat Persetujuan</button> : signedConsent(orphan) ? <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">Persetujuan ditandatangani pada {formatDate(signedConsent(orphan).signedAt.slice(0, 10))}.</p> : null}</section></div>
-      <div className="space-y-5 lg:col-span-2"><DevelopmentReports orphan={orphan} canEdit={role === 'admin'} onAddReport={(content, files) => onAddReport(orphan, content, files)} /><section className="card p-5 sm:p-6"><SponsorshipHistory orphan={orphan} sponsors={sponsors} compact onSponsor={role === 'admin' ? onSponsor : undefined} /></section></div></div>
+      <div className="space-y-5 lg:col-span-2"><DevelopmentReports orphan={orphan} canEdit={role === 'admin'} onAddReport={(content, files) => onAddReport(orphan, content, files)} onEditReport={onEditReport && ((report, change) => onEditReport(orphan, report, change))} onDeleteReport={onDeleteReport && (report => onDeleteReport(orphan, report))} /><section className="card p-5 sm:p-6"><SponsorshipHistory orphan={orphan} sponsors={sponsors} compact onSponsor={role === 'admin' ? onSponsor : undefined} /></section></div></div>
   </div>;
 }
 
