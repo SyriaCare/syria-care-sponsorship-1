@@ -123,7 +123,7 @@ export default function Reminders({ orphans, sponsors, payments = [], reminderLo
         {chosen.length > 0 && <>
           <span className="text-xs font-semibold text-[#135d6f]" role="status">{chosen.length} penaja dipilih</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <button type="button" disabled={!apiEnabled || busy} onClick={sendApi} title={apiEnabled ? 'Hantar templat WhatsApp kepada penaja yang dipilih' : 'API WhatsApp belum disambungkan'} className="btn btn-primary !px-3 !py-2 text-xs disabled:opacity-40"><Send size={14} />Hantar melalui API WhatsApp</button>
+            <button type="button" disabled={!apiEnabled || busy} onClick={sendApi} title={apiEnabled ? 'Hantar templat WhatsApp kepada penaja yang dipilih' : 'Sistem WhatsApp belum disambungkan'} className="btn btn-primary !px-3 !py-2 text-xs disabled:opacity-40"><Send size={14} />Hantar Melalui Sistem WhatsApp</button>
             <button type="button" disabled={!emailEnabled || busy} onClick={sendEmailBulk} title={emailEnabled ? 'Hantar emel berjenama kepada penaja yang dipilih' : 'Penghantaran emel belum disambungkan'} className="btn btn-light !px-3 !py-2 text-xs disabled:opacity-40"><Mail size={14} />Hantar emel berjenama</button>
             <button type="button" onClick={() => setBulk({ skipReminded: false, only: chosen })} className="btn btn-light !px-3 !py-2 text-xs"><MessageCircle size={14} />Ingatkan satu demi satu</button>
             <button type="button" onClick={() => setMarkDialog(true)} className="btn btn-light !px-3 !py-2 text-xs"><Check size={14} />Tandakan sudah diingatkan</button>
@@ -256,16 +256,16 @@ export function MarkRemindedDialog({ count, busy, onConfirm, onClose }) {
   </div>;
 }
 
-/** What happened after "Hantar melalui API WhatsApp": nothing sent yet, an error, or a count with the failures listed. */
+/** What happened after "Hantar Melalui Sistem WhatsApp": nothing sent yet, an error, or a count with the failures listed. */
 export function ApiResultDialog({ result, chosen, channel = 'whatsapp', onClose }) {
   const names = new Map(chosen.map(g => [g.sponsor.id, g.sponsor.name]));
   const failed = (result.results || []).filter(r => !r.ok);
   const sent = (result.results || []).length - failed.length;
   return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Hasil penghantaran API" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-      <h2 className="text-lg font-bold">{channel === 'email' ? 'Hantar emel berjenama' : 'Hantar melalui API WhatsApp'}</h2>
+      <h2 className="text-lg font-bold">{channel === 'email' ? 'Hantar emel berjenama' : 'Hantar Melalui Sistem WhatsApp'}</h2>
       {result.error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{result.error}</p>}
-      {!result.error && result.configured === false && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{channel === 'email' ? 'Penghantaran emel belum disambungkan di pelayan (kunci Resend belum ditetapkan), jadi tiada emel dihantar. Lihat docs/email-resend.md.' : <>API WhatsApp belum disambungkan di pelayan, jadi tiada mesej dihantar. Sambungkan penyedia dalam fungsi <code>send-reminders</code> (lihat docs/whatsapp-api.md).</>}</p>}
+      {!result.error && result.configured === false && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{channel === 'email' ? 'Penghantaran emel belum disambungkan di pelayan (kunci Resend belum ditetapkan), jadi tiada emel dihantar. Lihat docs/email-resend.md.' : <>Sistem WhatsApp belum disambungkan di pelayan, jadi tiada mesej dihantar. Sambungkan penyedia dalam fungsi <code>send-reminders</code> (lihat docs/whatsapp-api.md).</>}</p>}
       {!result.error && result.configured !== false && <>
         <p className="mt-3 text-sm text-slate-600"><strong>{sent}</strong> {channel === 'email' ? 'emel' : 'mesej'} dihantar dan direkodkan sebagai sudah diingatkan.{failed.length > 0 && <> <strong>{failed.length}</strong> gagal:</>}</p>
         {failed.length > 0 && <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-xs text-rose-700">{failed.map(r => <li key={`${r.sponsorId}-${r.error}`}>{names.get(r.sponsorId) || r.sponsorId}: {r.error || 'Gagal'}</li>)}</ul>}

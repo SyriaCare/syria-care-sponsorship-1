@@ -71,14 +71,14 @@ describe('Peringatan pukal', () => {
   it('keeps the API button off until the API is connected', () => {
     setup();
     pick('Siti');
-    expect(screen.getByRole('button', { name: /Hantar melalui API WhatsApp/ }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: /Hantar Melalui Sistem WhatsApp/ }).disabled).toBe(true);
   });
 
   it('sends the chosen sponsors through the API and lists the ones that failed', async () => {
     const onSendApi = vi.fn().mockResolvedValue({ configured: true, results: [{ sponsorId: 2, ok: true }, { sponsorId: 3, ok: false, error: 'Tiada nombor telefon yang sah.' }] });
     setup({ onSendApi, apiEnabled: true });
     fireEvent.click(screen.getByLabelText('Pilih semua penaja'));
-    fireEvent.click(screen.getByRole('button', { name: /Hantar melalui API WhatsApp/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Hantar Melalui Sistem WhatsApp/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Hasil penghantaran API' });
     expect(dialog.textContent).toMatch(/1 mesej dihantar dan direkodkan/);
     expect(within(dialog).getByText(/Tanpa Telefon: Tiada nombor telefon yang sah/)).toBeTruthy();
@@ -88,7 +88,7 @@ describe('Peringatan pukal', () => {
   it('explains when the API is not connected on the server', async () => {
     setup({ onSendApi: vi.fn().mockResolvedValue({ configured: false, results: [] }), apiEnabled: true });
     pick('Siti');
-    fireEvent.click(screen.getByRole('button', { name: /Hantar melalui API WhatsApp/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Hantar Melalui Sistem WhatsApp/ }));
     expect((await screen.findByRole('dialog', { name: 'Hasil penghantaran API' })).textContent).toMatch(/belum disambungkan/);
   });
 
