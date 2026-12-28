@@ -193,6 +193,11 @@ export async function revokeConsentLink(requestId) {
 }
 
 /** Full record (snapshot and signature) for building the signed PDF. Loaded on demand, not with the list. */
+export async function fetchSignedConsents(sponsorId) {
+  return run(supabase.from('consent_requests').select('id, orphan_id, signed_at, name:snapshot->orphan->>name')
+    .eq('sponsor_id', sponsorId).eq('status', 'signed').order('signed_at', { ascending: false }));
+}
+
 export async function fetchConsentRequest(requestId) {
   return run(supabase.from('consent_requests').select('id, status, snapshot, signature, signer_name, signed_at').eq('id', requestId).single());
 }
