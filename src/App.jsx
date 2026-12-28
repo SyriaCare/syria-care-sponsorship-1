@@ -45,6 +45,7 @@ import ActivityLog from './ActivityLog.jsx';
 import Payments from './Payments.jsx';
 import ExportMenu from './ExportMenu.jsx';
 import SponsorList from './SponsorList.jsx';
+import SponsorPicker from './SponsorPicker';
 import MasterlistDashboard from './MasterlistDashboard.jsx';
 import NgoList from './NgoList.jsx';
 import { exportToCSV, exportToExcel, exportFilename, exportErrorText, ORPHAN_COLUMNS, SPONSOR_COLUMNS } from './export.js';
@@ -198,7 +199,7 @@ function SponsorAssignForm({ orphan, sponsors, onSave, onClose }) {
   const [form, setForm] = useState({ ...orphan, sponsorId: orphan.sponsorId || '', startDate: orphan.startDate || TODAY, durationMonths: orphan.durationMonths || 6 });
   return <form onSubmit={e => { e.preventDefault(); onSave({ ...orphan, sponsorId: form.sponsorId || null, startDate: form.startDate, durationMonths: Number(form.durationMonths), endDate: form.sponsorId ? addMonths(form.startDate, Number(form.durationMonths)) : '' }); }} className="space-y-5">
     <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4"><Avatar orphan={orphan} /><div><p className="text-sm font-semibold">{orphan.name}</p><p className="mt-1 text-xs text-slate-400">{orphan.id}{orphan.location ? ` · ${orphan.location}` : ''}</p></div></div>
-    <label className="block text-xs font-semibold text-slate-600">Pilih penaja<select autoFocus aria-label="Pilih penaja" className="input mt-1.5" value={form.sponsorId} onChange={e => setForm({ ...form, sponsorId: e.target.value })}>{!orphan.sponsorId && <option value="">Belum ditaja</option>}{sponsors.filter(s => s.active !== false || s.id === orphan.sponsorId).map(s => <option key={s.id} value={s.id}>{s.name} — {s.type} (RM {s.monthly}/bulan)</option>)}</select></label>
+    <SponsorPicker sponsors={sponsors.filter(s => s.active !== false || s.id === orphan.sponsorId)} value={form.sponsorId} allowNone={!orphan.sponsorId} onChange={sponsorId => setForm({ ...form, sponsorId })} />
     <p className="rounded-lg bg-teal-50 p-3 text-xs leading-relaxed text-teal-700">Satu penaja boleh menaja lebih daripada seorang anak. Untuk menghentikan tajaan, gunakan butang “Henti Tajaan” pada profil anak supaya tarikh dan sebab direkod.</p>
     <div><p className="text-xs font-semibold text-slate-600">Tempoh komitmen tajaan</p><div className="mt-2 grid grid-cols-2 gap-3">{[6, 12].map(months => <button type="button" key={months} onClick={() => setForm({ ...form, durationMonths: months })} className={`rounded-xl border p-4 text-left transition ${Number(form.durationMonths) === months ? 'border-teal-500 bg-teal-50 ring-2 ring-teal-100' : 'border-slate-200 bg-white hover:bg-slate-50'}`}><span className={`text-xl font-bold ${Number(form.durationMonths) === months ? 'text-teal-700' : 'text-slate-700'}`}>{months} bulan</span><span className="mt-1 block text-[11px] text-slate-400">Bayaran setiap bulan</span></button>)}</div><p className="mt-2 text-[11px] text-slate-400">Tamat pada {formatDate(addMonths(form.startDate, Number(form.durationMonths)))}. Tiada bayaran lump sum diperlukan.</p></div>
     <label className="block text-xs font-semibold text-slate-600">Tarikh mula<input required type="date" className="input mt-1.5" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })} /></label>
