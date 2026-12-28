@@ -46,6 +46,7 @@ import Payments from './Payments.jsx';
 import ExportMenu from './ExportMenu.jsx';
 import SponsorList from './SponsorList.jsx';
 import SponsorPicker from './SponsorPicker';
+import SponsorReports from './SponsorReports.jsx';
 import MasterlistDashboard from './MasterlistDashboard.jsx';
 import NgoList from './NgoList.jsx';
 import { exportToCSV, exportToExcel, exportFilename, exportErrorText, ORPHAN_COLUMNS, SPONSOR_COLUMNS } from './export.js';
@@ -452,7 +453,7 @@ function UpdateForm({ orphan, onSave, onClose }) {
 
 function Updates({ orphans, role, onEdit, sponsorId = 1 }) {
   const visible = role === 'admin' ? orphans : orphans.filter(o => o.sponsorId === sponsorId);
-  return <div className="fade-in space-y-5"><div><p className="eyebrow mb-2 text-teal-600">Perkembangan mereka</p><h1 className="text-2xl font-bold sm:text-[28px]">Laporan Perkembangan</h1><p className="mt-1.5 text-sm text-slate-500">Ikuti pencapaian dan aktiviti terkini anak tajaan.</p></div><div className="max-w-3xl space-y-4">{visible.map(o => <div key={o.id} className="card flex gap-4 p-5"><Avatar orphan={o} size="h-11 w-11" /><div><div className="flex flex-wrap items-center gap-2"><h2 className="text-sm font-bold">{o.name}</h2><span className="text-[11px] text-slate-400">10 Nov 2026</span></div><p className="mt-2 text-sm leading-relaxed text-slate-600">{o.update}</p><p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400"><MapPin size={14} />{o.location || 'Lokasi tidak dinyatakan'}</p></div><button onClick={() => onEdit(o)} aria-label={`${role === 'admin' ? 'Kemas kini' : 'Lihat'} perkembangan ${o.name}`} title={role === 'admin' ? 'Kemas kini perkembangan' : 'Lihat perkembangan'} className="ml-auto h-fit shrink-0 rounded-lg p-2 text-slate-400 hover:bg-teal-50 hover:text-teal-700">{role === 'admin' ? <Pencil size={16} /> : <ArrowUpRight size={16} />}</button></div>)}</div></div>;
+  return <div className="fade-in space-y-5"><div><p className="eyebrow mb-2 text-teal-600">Perkembangan mereka</p><h1 className="text-2xl font-bold sm:text-[28px]">Laporan Perkembangan</h1><p className="mt-1.5 text-sm text-slate-500">Ikuti pencapaian dan aktiviti terkini anak tajaan.</p></div>{role !== 'admin' ? <SponsorReports orphans={visible} onOpen={onEdit} /> : <div className="max-w-3xl space-y-4">{visible.map(o => <div key={o.id} className="card flex gap-4 p-5"><Avatar orphan={o} size="h-11 w-11" /><div><div className="flex flex-wrap items-center gap-2"><h2 className="text-sm font-bold">{o.name}</h2>{o.reports?.[0]?.date && <span className="text-[11px] text-slate-400">{formatDate(o.reports[0].date)}</span>}</div><p className="mt-2 text-sm leading-relaxed text-slate-600">{o.update}</p><p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400"><MapPin size={14} />{o.location || 'Lokasi tidak dinyatakan'}</p></div><button onClick={() => onEdit(o)} aria-label={`Kemas kini perkembangan ${o.name}`} title="Kemas kini perkembangan" className="ml-auto h-fit shrink-0 rounded-lg p-2 text-slate-400 hover:bg-teal-50 hover:text-teal-700"><Pencil size={16} /></button></div>)}</div>}</div>;
 }
 
 /* ---------- LAPORAN TAHUNAN ---------- */
