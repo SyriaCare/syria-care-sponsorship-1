@@ -64,7 +64,7 @@ export default function MasterlistDashboard({ orphans, payments = [], monthlyCou
     <div className="grid gap-4 lg:grid-cols-3">
       <StatusByNgoChart className="lg:col-span-2" items={byNgo} onTip={setTip} />
       <WaffleChart title="Demografi jantina" subtitle="Nisbah anak yatim lelaki dan perempuan." items={stats.byGender} colors={GENDER_COLORS} onTip={setTip} />
-      <BarChart className="lg:col-span-2" title="Pecahan mengikut lokasi" subtitle={`${fmt(stats.locationCount)} lokasi. Lokasi terkecil digabungkan sebagai Lain-lain.`} items={stats.byLocation} total={stats.total} onTip={setTip} />
+      <BarChart className="lg:col-span-2" title="Pecahan mengikut lokasi" subtitle={`${fmt(stats.locationCount)} lokasi.`} items={stats.byLocation} total={stats.total} onTip={setTip} />
       <AgeHistogram bins={ages.bins} unknown={ages.unknown} onTip={setTip} />
     </div>
 

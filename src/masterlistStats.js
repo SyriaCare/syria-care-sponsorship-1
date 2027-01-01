@@ -32,7 +32,7 @@ export function topWithOther(list, limit) {
   return [...head, { label: 'Lain-lain', count: rest }];
 }
 
-export function summarize(rows, { locationLimit = 8 } = {}) {
+export function summarize(rows, { locationLimit = Infinity } = {}) {
   const byNgo = tally(rows, o => text(o.ngo) || NO_NGO);
   const byLocation = tally(rows, o => text(o.location) || NO_LOCATION);
   const byStatus = tally(rows, o => STATUS_NAMES[o.status] || STATUS_NAMES.inactive);

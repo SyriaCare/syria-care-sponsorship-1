@@ -86,7 +86,7 @@ export function OrphanProfilePage({ orphan, sponsors, role, onBack, onEdit, onAs
       </dl></section>
       <section className="card p-5"><h2 className="eyebrow text-slate-500">Keluarga & Lokasi</h2><dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3.5 text-xs">
         <Field label="Nama bapa">{orphan.fatherName}</Field><Field label="Nama ibu">{orphan.motherName}</Field>
-        <Field label="Lokasi (Syria)" wide>{orphan.location}</Field>
+        <Field label="Lokasi" wide>{orphan.location}</Field>
         <Field label="NGO" wide>{orphan.ngo && <>{orphan.ngo}{orphan.ngoCode && orphan.ngoCode !== orphan.ngo && <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">{orphan.ngoCode}</span>}</>}</Field>
         {orphan.school && <Field label="Sekolah" wide>{orphan.school}</Field>}
       </dl>

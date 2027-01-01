@@ -160,7 +160,7 @@ function OrphanForm({ orphan, sponsors, ngos = [], onSave, onClose, focusSponsor
         <label className="text-xs font-semibold text-slate-600">Nama Bapa<input className="input mt-1.5" value={form.fatherName} onChange={e => set('fatherName', e.target.value)} /></label>
         <label className="text-xs font-semibold text-slate-600">Nama Ibu<input className="input mt-1.5" value={form.motherName} onChange={e => set('motherName', e.target.value)} /></label>
       </div>
-      <label className="mt-3 block text-xs font-semibold text-slate-600">Lokasi (Syria)<input className="input mt-1.5" value={form.location} onChange={e => set('location', e.target.value)} placeholder="JARABLUS, AL-BAB, IDLIB..." /></label>
+      <label className="mt-3 block text-xs font-semibold text-slate-600">Lokasi<input className="input mt-1.5" value={form.location} onChange={e => set('location', e.target.value)} placeholder="JARABLUS, AL-BAB, IDLIB..." /></label>
       <label className="mt-3 block text-xs font-semibold text-slate-600">NGO<select aria-label="Pilih NGO" className="input mt-1.5" value={form.ngoId || ''} onChange={e => { const ngo = ngos.find(n => n.id === e.target.value); setForm({ ...form, ngoId: ngo?.id || null, ngo: ngo?.name || '', ngoCode: ngo?.code || '' }); }}><option value="">Pilih NGO</option>{ngos.filter(n => n.active || n.id === form.ngoId).map(n => <option key={n.id} value={n.id}>{n.name} ({n.code})</option>)}</select></label>
     </div>
 
