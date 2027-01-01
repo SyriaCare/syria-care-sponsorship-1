@@ -49,5 +49,6 @@ Never commit real records. Import data directly into Supabase.
 - 0020: bayaran dalam talian (Bayarcash). `pay_links` (pautan bayar peribadi), `online_payments` (pesanan), `pay_due` (bulan belum dibayar, dikira di pelayan), `pay_link_create`/`pay_view`/`pay_due_mine`, dan `pay_prepare`/`online_payment_mark`/`online_payment_settle` yang hanya boleh dipanggil oleh `service_role`. Lihat `docs/bayarcash.md`.
 - 0021: Direct Debit (e-mandat FPX Bayarcash). `direct_debits`, `direct_debit_charges`, `dd_plan`, `dd_prepare`/`dd_set`/`dd_record`/`dd_sponsor` (service_role sahaja); `pay_payload` kini membawa `debit`. Lihat `docs/bayarcash.md`.
 - 0026: gambar profil anak (`orphan-photos/orphans/<id>/`, laluan dalam `orphans.photo_url`): penaja boleh baca gambar anak mereka sahaja; had 5MB, imej sahaja.
+- 0027: kunci semula fungsi pelayan (bayaran dan Direct Debit) dan jadual berkaitan supaya tidak boleh dipanggil dengan kunci awam.
 - 0025: sponsors may read (never write) the consent records they signed themselves.
 - Edge Function `send-email` (staff only): branded reminder, signing-link and receipt emails through Resend, plus a preview mode. Templates live in `supabase/functions/send-email/templates.ts`. Without `RESEND_API_KEY` it only previews. See `docs/email-resend.md`.
