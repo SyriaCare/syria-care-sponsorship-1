@@ -1,13 +1,12 @@
 import { jsPDF } from 'jspdf';
 import logoUrl from './assets/receipt/logo.png?url';
 import stampUrl from './assets/receipt/stamp.png?url';
-import signatureUrl from './assets/receipt/signature.png?url';
 
 /**
  * Penjana resit PDF Syria Care.
  *
  * Fungsi utama:
- *   receiptNumber(payment, payments)                  -> "RSP-YYYYMM-XXX"
+ *   receiptNumber(payment, payments)                  -> "OA-YYYYMM-XXX"
  *   amountInWords(amount)                             -> jumlah dalam perkataan (BM)
  *   generateReceiptPDF(payment, orphan, sponsor, opt)  -> Promise<jsPDF>
  *   downloadReceipt(payment, orphan, sponsor, opt)     -> Promise<nama fail>
@@ -18,11 +17,11 @@ import signatureUrl from './assets/receipt/signature.png?url';
  */
 
 /* ------------------------------------------------------------------ *
- * Official Syria Care Malaysia receipt (layout follows the organisation's
- * Word template: header, three ruled fields, RM / bank box, stamp, signature).
+ * Official Syria Care receipt: header, three ruled fields, RM / payment method box and stamp.
+ * Computer generated, so it carries no signature.
  * ------------------------------------------------------------------ */
 export const ORG = {
-  name: 'SYRIA CARE MALAYSIA',
+  name: 'SYRIA CARE',
   address: ['NO. 43A, JALAN BOLA JARING 13/15,', 'SEKSYEN 13, 40100 SHAH ALAM,', 'SELANGOR DARUL EHSAN'],
   phone: 'TEL: 03-5523 4077 | 011-2880 9820',
   registration: 'No. Pendaftaran: PPM-035-10-11022014',
@@ -37,7 +36,7 @@ const MONTHS_UPPER = ['JANUARI', 'FEBRUARI', 'MAC', 'APRIL', 'MEI', 'JUN', 'JULA
  * Pemformatan
  * ------------------------------------------------------------------ */
 /* ------------------------------------------------------------------ *
- * Nombor resit: RSP-YYYYMM-XXX
+ * Nombor resit: OA-YYYYMM-XXX
  * YYYYMM diambil daripada tarikh pembayaran diterima (fallback: bulan ansuran).
  * XXX ialah urutan bayaran dalam bulan yang sama (001, 002, ...).
  * ------------------------------------------------------------------ */
@@ -45,11 +44,11 @@ const issueMonth = payment =>
   /^\d{4}-\d{2}/.test(payment?.paidAt || '') ? payment.paidAt.slice(0, 7) : (payment?.month || '').slice(0, 7);
 
 export function receiptNumber(payment, payments = []) {
-  if (!payment) return 'RSP-000000-000';
+  if (!payment) return 'OA-000000-000';
   if (payment.receiptNo) return payment.receiptNo;
 
   const month = issueMonth(payment);
-  if (!/^\d{4}-\d{2}$/.test(month)) return 'RSP-000000-001';
+  if (!/^\d{4}-\d{2}$/.test(month)) return 'OA-000000-001';
 
   const sameMonth = (Array.isArray(payments) ? payments : [])
     .filter(item => item && issueMonth(item) === month)
@@ -65,7 +64,7 @@ export function receiptNumber(payment, payments = []) {
   // dalam senarai — maka ia mengambil nombor urutan seterusnya.
   const sequence = index >= 0 ? index + 1 : sameMonth.length + 1;
 
-  return `RSP-${month.replace('-', '')}-${String(sequence).padStart(3, '0')}`;
+  return `OA-${month.replace('-', '')}-${String(sequence).padStart(3, '0')}`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -191,6 +190,14 @@ export function receiptContent(payment, orphan, options = {}) {
   };
 }
 
+/** Stored method -> wording on the receipt. Imported 'MANUAL' does not say how the money came in, so it stays blank. */
+export function methodLabel(method) {
+  const value = String(method || '').trim();
+  const key = value.toUpperCase();
+  if (key === 'PINDAHAN BANK' || key === 'SI') return 'Bank Transfer';
+  return key === 'MANUAL' ? '' : value;
+}
+
 /* ------------------------------------------------------------------ *
  * Resit
  * ------------------------------------------------------------------ */
@@ -207,14 +214,14 @@ export async function generateReceiptPDF(payment, orphan, sponsor, options = {})
   const date = imported || !/^\d{4}-\d{2}-\d{2}/.test(payment.paidAt || '') ? new Date().toISOString().slice(0, 10) : payment.paidAt;
   const words = amountInWords(content.total).replace(/^Ringgit Malaysia\s+/i, '').toUpperCase();
   const withImages = options.logo !== null && options.images !== false;
-  const [logo, stampImg, signature] = withImages
-    ? await Promise.all([loadImage(logoUrl), loadImage(stampUrl), loadImage(signatureUrl)])
-    : [null, null, null];
+  const [logo, stampImg] = withImages
+    ? await Promise.all([loadImage(logoUrl), loadImage(stampUrl)])
+    : [null, null];
 
   doc.setProperties({
     title: `Resit ${no} - ${payer.name || ''}`.trim(),
     subject: content.purpose,
-    author: 'Syria Care Malaysia',
+    author: 'Syria Care',
     creator: 'Sistem Pengurusan Tajaan Syria Care',
     keywords: [no, orphan.id, String(payer.id ?? '')].join(', '),
   });
@@ -291,27 +298,28 @@ export async function generateReceiptPDF(payment, orphan, sponsor, options = {})
 
   doc.rect(10.4, 88.6, 41.2, 15);
   doc.line(10.4, 93.6, 51.6, 93.6);
-  doc.line(10.4, 98.6, 51.6, 98.6);
   doc.setFontSize(8.2);
-  doc.text('BANK', 12.4, 92.2);
-  doc.text('CEK NO', 12.4, 97.2);
+  doc.text('KAEDAH BAYARAN', 12.4, 92.2);
   doc.setFont(FONT, 'normal');
-  doc.setFontSize(7.6);
-  doc.text(fitText(doc, payment.method || '', 28), 26, 92.2);
-  doc.text(fitText(doc, payment.reference || '', 28), 26, 97.2);
+  doc.text(fitText(doc, methodLabel(payment.method), 37), 12.4, 97.2);
+  if (payment.reference) {
+    doc.setFontSize(7.2);
+    doc.text(fitText(doc, `Ruj: ${payment.reference}`, 37), 12.4, 101.8);
+  }
 
-  /* --- Stamp and signature --- */
+  /* --- Stamp --- */
   if (stampImg) doc.addImage(stampImg.dataUrl, stampImg.format, 77, 78.2, 27, 27);
-  if (signature) doc.addImage(signature.dataUrl, signature.format, 136, 85, 42, 42 / signature.ratio);
   doc.setLineDashPattern([0.4, 0.6], 0);
   doc.setLineWidth(0.25);
   doc.line(54, 106.7, 119.4, 106.7);
-  doc.line(126.2, 106.7, 191, 106.7);
   doc.setLineDashPattern([], 0);
   doc.setFont(FONT, 'normal');
   doc.setFontSize(8.6);
   doc.text('Cop Syria Care', 86.7, 111, { align: 'center' });
-  doc.text('Eksekutif Syria Care', 158.6, 111, { align: 'center' });
+  doc.setFont(FONT, 'italic');
+  doc.setFontSize(8);
+  doc.text('Resit ini dijana oleh komputer.', 158.6, 106, { align: 'center' });
+  doc.text('Tandatangan tidak diperlukan.', 158.6, 110.5, { align: 'center' });
 
   /* --- System note (small, under the receipt) --- */
   doc.setFontSize(6.4);

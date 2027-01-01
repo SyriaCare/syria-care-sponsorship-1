@@ -127,6 +127,24 @@ export async function logRemindersBulk({ groups, channel, by }) {
   return Object.fromEntries((saved || []).map(r => [r.row_id, r.at]));
 }
 
+/** Correct a payment recorded in the app: amount, date, method and reference. The month stays. */
+export async function updatePaymentRecord(payment, change) {
+  const amount = Number(change.amount);
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('Jumlah bayaran mesti lebih daripada RM0.');
+  if (!dateOrNull(change.paidAt)) throw new Error('Tarikh bayaran diperlukan.');
+  const saved = await run(supabase.from('payments').update({ amount, payment_date: change.paidAt, payment_method: text(change.method), reference_number: text(change.reference) })
+    .eq('id', payment.id).select('id').single());
+  audit('payment.update', 'payments', saved.id, { from: { amount: payment.amount, paidAt: payment.paidAt, method: payment.method, reference: payment.reference }, to: { amount, paidAt: change.paidAt, method: change.method, reference: change.reference } });
+  return saved;
+}
+
+/** Remove a wrongly recorded payment: the month goes back to unpaid ('cancelled') and can be recorded again. */
+export async function deletePaymentRecord(payment) {
+  const saved = await run(supabase.from('payments').update({ status: 'cancelled', amount: 0, payment_date: null, reference_number: null, proof_path: null })
+    .eq('id', payment.id).select('id').single());
+  audit('payment.delete', 'payments', saved.id, { amount: payment.amount, month: payment.month, paidAt: payment.paidAt, method: payment.method, reference: payment.reference, proof: payment.proofPath || null });
+}
+
 export const PROOF_BUCKET = 'payment-proofs';
 export const PROOF_MAX_BYTES = 5 * 1024 * 1024;
 const PROOF_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];

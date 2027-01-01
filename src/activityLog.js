@@ -23,6 +23,8 @@ export const CATEGORIES = [
 const ACTIONS = {
   'payment.create': 'Merekod bayaran',
   'payment.proof': 'Melampirkan bukti bayaran',
+  'payment.update': 'Membetulkan rekod bayaran',
+  'payment.delete': 'Memadam rekod bayaran',
   'orphan.create': 'Mendaftar anak yatim',
   'orphan.update': 'Mengemas kini profil anak',
   'orphan.import': 'Mengimport anak yatim (CSV)',

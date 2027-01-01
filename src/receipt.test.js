@@ -17,21 +17,21 @@ const stubDownload = () => {
 };
 
 describe('nombor resit', () => {
-  it('mengikut format RSP-YYYYMM-XXX', () => {
-    expect(receiptNumber(payment, [payment])).toBe('RSP-202611-001');
+  it('mengikut format OA-YYYYMM-XXX', () => {
+    expect(receiptNumber(payment, [payment])).toBe('OA-202611-001');
   });
   it('menambah urutan dalam bulan yang sama sahaja', () => {
     const second = { ...payment, id: 'PAY-2', paidAt: '2026-11-20' };
     const other = { ...payment, id: 'PAY-3', paidAt: '2026-12-02' };
-    expect(receiptNumber(second, [payment, second, other])).toBe('RSP-202611-002');
-    expect(receiptNumber(other, [payment, second, other])).toBe('RSP-202612-001');
+    expect(receiptNumber(second, [payment, second, other])).toBe('OA-202611-002');
+    expect(receiptNumber(other, [payment, second, other])).toBe('OA-202612-001');
   });
   it('memberi nombor seterusnya untuk bayaran yang belum ada dalam senarai', () => {
-    expect(receiptNumber(payment, [])).toBe('RSP-202611-001');
-    expect(receiptNumber({ ...payment, id: 'PAY-9' }, [payment])).toBe('RSP-202611-002');
+    expect(receiptNumber(payment, [])).toBe('OA-202611-001');
+    expect(receiptNumber({ ...payment, id: 'PAY-9' }, [payment])).toBe('OA-202611-002');
   });
   it('menghormati nombor resit yang tersimpan', () => {
-    expect(receiptNumber({ ...payment, receiptNo: 'RSP-202601-042' }, [])).toBe('RSP-202601-042');
+    expect(receiptNumber({ ...payment, receiptNo: 'OA-202601-042' }, [])).toBe('OA-202601-042');
   });
 });
 
@@ -66,21 +66,21 @@ describe('resit PDF', () => {
     await expect(generateReceiptPDF(payment, null, sponsor)).rejects.toThrow('anak tajaan');
   });
   it('menamakan fail mengikut nombor resit dan ID anak', () => {
-    expect(receiptFilename(payment, orphan)).toBe('Resit-RSP-202611-001-TEST-001.pdf');
+    expect(receiptFilename(payment, orphan)).toBe('Resit-OA-202611-001-TEST-001.pdf');
   });
 });
 
 describe('muat turun & emel resit', () => {
   it('memuat turun PDF dan memulangkan nama fail', async () => {
     stubDownload();
-    await expect(downloadReceipt(payment, orphan, sponsor, { payments: [payment], logo: null })).resolves.toBe('Resit-RSP-202611-001-TEST-001.pdf');
+    await expect(downloadReceipt(payment, orphan, sponsor, { payments: [payment], logo: null })).resolves.toBe('Resit-OA-202611-001-TEST-001.pdf');
   });
   it('menunjukkan toast simulasi selepas resit dijana', async () => {
     stubDownload();
     const notify = vi.fn();
     const result = await sendReceiptEmail(payment, orphan, sponsor, { payments: [payment], notify, delay: 0, logo: null });
     expect(notify).toHaveBeenCalledWith('Resit dijana dan disimpan');
-    expect(result).toMatchObject({ ok: true, simulated: true, receiptNo: 'RSP-202611-001', to: 'sponsor@example.test' });
+    expect(result).toMatchObject({ ok: true, simulated: true, receiptNo: 'OA-202611-001', to: 'sponsor@example.test' });
   });
 });
 

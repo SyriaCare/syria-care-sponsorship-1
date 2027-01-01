@@ -18,7 +18,7 @@ export default function TodayActions({ orphans, sponsors, payments, notes, renew
     <div><h2 className="text-base font-bold">Tindakan Hari Ini</h2><p className="mt-1 text-xs text-slate-400">Apa yang perlu diuruskan oleh pasukan sekarang.</p></div>
     {cards.length === 0
       ? <div className="card flex items-center gap-3 p-5 text-sm text-slate-600"><CheckCircle2 className="text-emerald-500" size={20} />Tiada tindakan tertunggak hari ini.</div>
-      : <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{cards.map(card => { const [chip, border] = TONES[card.tone] || TONES.slate; return <div key={card.id} className={`card flex flex-col border p-4 ${border}`}>
+      : <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">{cards.map(card => { const [chip, border] = TONES[card.tone] || TONES.slate; return <div key={card.id} className={`card flex flex-col border p-4 ${border}`}>
         <div className="flex items-start justify-between gap-2"><h3 className="text-sm font-semibold text-slate-800">{card.title}</h3><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${chip}`}>{card.count}</span></div>
         <ul className="mt-3 flex-1 space-y-1.5">{card.items.map(item => <li key={`${item.sponsorId}-${item.detail}`}>
           <button type="button" onClick={() => { const s = byId.get(item.sponsorId); if (s) onOpenSponsor?.(s); }} className="flex w-full items-baseline justify-between gap-3 rounded-md px-1.5 py-1 text-left text-xs hover:bg-slate-50">
