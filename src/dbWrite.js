@@ -58,12 +58,53 @@ export function orphanToRow(o) {
 export async function saveOrphanRecord(orphan) {
   const row = orphanToRow(orphan);
   if (!row.external_id || !row.name) throw new Error('Kod dan nama anak yatim diperlukan.');
-  const saved = await run(orphan.dbId
-    ? supabase.from('orphans').update(row).eq('id', orphan.dbId).select('*').single()
-    : supabase.from('orphans').insert(row).select('*').single());
+  // A newly chosen picture arrives as a data URL; "" means the user pressed Padam; anything else leaves the stored photo alone.
+  const picked = String(orphan.image || '').startsWith('data:') ? orphan.image : '';
+  const removed = orphan.image === '' && !!orphan.photoPath;
+  if (removed) row.photo_url = null;
+  // For an existing child the photo goes up first, so a failed upload changes nothing.
+  if (picked && orphan.dbId) row.photo_url = await uploadOrphanPhoto(orphan.dbId, picked);
+  let saved;
+  try {
+    saved = await run(orphan.dbId
+      ? supabase.from('orphans').update(row).eq('id', orphan.dbId).select('*').single()
+      : supabase.from('orphans').insert(row).select('*').single());
+  } catch (error) {
+    if (picked && row.photo_url) await removeOrphanPhoto(row.photo_url);
+    throw error;
+  }
+  // A new child needs its id before the photo can be stored; the profile itself is already saved if this fails.
+  let photoError = '';
+  if (picked && !orphan.dbId) {
+    try {
+      const path = await uploadOrphanPhoto(saved.id, picked);
+      saved = await run(supabase.from('orphans').update({ photo_url: path }).eq('id', saved.id).select('*').single());
+    } catch (error) { photoError = error.message; }
+  }
+  if (orphan.photoPath && (removed || (picked && orphan.dbId))) await removeOrphanPhoto(orphan.photoPath);
   audit(orphan.dbId ? 'orphan.update' : 'orphan.create', 'orphans', saved.id, { code: saved.external_id });
-  return saved;
+  // What the screen should show now, without another round trip.
+  const image = picked ? (photoError ? null : picked) : removed ? null : orphan.image || null;
+  return { ...saved, image, photoError };
 }
+
+export const ORPHAN_PHOTO_BUCKET = 'orphan-photos';
+
+const dataUrlToBlob = url => {
+  const [head, data] = url.split(',');
+  return new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: head.slice(5).split(';')[0] });
+};
+
+async function uploadOrphanPhoto(orphanId, dataUrl) {
+  const path = `orphans/${orphanId}/${Date.now()}.jpg`;
+  const blob = await compressPhoto(dataUrlToBlob(dataUrl), 1200, 0.85);
+  const { error } = await supabase.storage.from(ORPHAN_PHOTO_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) throw new Error(`Gambar gagal dimuat naik: ${malayMessage(error)}`);
+  return path;
+}
+
+// Best effort: only admins may delete files, and a left-over file does no harm.
+const removeOrphanPhoto = path => Promise.resolve(supabase.storage.from(ORPHAN_PHOTO_BUCKET).remove([path])).catch(() => {});
 
 /** CSV import: insert new codes and update existing ones. Never deletes. */
 export async function upsertOrphanRecords(orphans) {

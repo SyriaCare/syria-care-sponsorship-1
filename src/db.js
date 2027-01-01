@@ -142,7 +142,7 @@ export function mapOrphan(row, sponsorsById, ledgerRows = [], ngosById = new Map
     typeOfPayment: row.payment_type || '', modeOfPayment: mode, toSend: row.documents_to_send || '',
     notes: row.import_notes || '', endOfContract: endMonth ? MONTH_NAMES[endMonth - 1] : '', contractYear: endDate ? Number(endDate.slice(0, 4)) : '',
     endDate, startDate, durationMonths, lastPaymentDate: lastPaid, ledger, received,
-    image: row.photo_url || null,
+    image: null, photoPath: row.photo_url || null,
     photo: initials, color: gender === 'Perempuan' ? '#fce7f3' : '#dbeafe', school: row.school || '', guardian: row.mother_name || row.father_name || '',
     update: '', monthlyAmount: Number(row.monthly_amount) || (amounts.length ? Math.min(...amounts) : 300),
   };
@@ -200,6 +200,17 @@ export function latestReminders(rows) {
   return out;
 }
 
+/** Profile photos are private files: swap each stored path for a temporary link (long enough for a working day). */
+export async function attachPhotos(orphans) {
+  const paths = orphans.map(o => o.photoPath).filter(Boolean);
+  if (!paths.length) return;
+  try {
+    const { data } = await supabase.storage.from('orphan-photos').createSignedUrls(paths, 12 * 3600);
+    const urls = new Map((data || []).filter(d => d.signedUrl).map(d => [d.path, d.signedUrl]));
+    orphans.forEach(o => { o.image = urls.get(o.photoPath) || null; });
+  } catch { /* the profile still works, with initials instead of the photo */ }
+}
+
 export async function loadWorkspace(session) {
   // Everything is requested at once; Row Level Security decides what each user receives (staff-only tables come back empty for sponsors).
   const [sponsorRows, orphanRows, paymentRows, staffAll, reportRows, historyRows, ngoRows, countRows, reminderRows, proofById, consentRows, renewalRows, noteRows, onlineRows] = await Promise.all([
@@ -234,6 +245,7 @@ export async function loadWorkspace(session) {
   const ledgerByOrphan = new Map();
   interpreted.forEach(p => { (ledgerByOrphan.get(p.orphan_id) || ledgerByOrphan.set(p.orphan_id, []).get(p.orphan_id)).push(p); });
   const orphans = orphanRows.map(row => mapOrphan(row, sponsorsById, ledgerByOrphan.get(row.id), ngosById)).sort((a, b) => a.id.localeCompare(b.id, 'ms', { numeric: true }));
+  await attachPhotos(orphans);
   attachConsents(orphans, consentRows);
   const byDbId = new Map(orphans.map(o => [o.dbId, o]));
   // Latest development report per child, and the child's sponsorship history (oldest first).
