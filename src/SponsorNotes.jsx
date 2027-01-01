@@ -1,3 +1,4 @@
+import { DateField } from './ui/DatePicker.jsx';
 import { useState } from 'react';
 import { Check, MessageSquarePlus, RotateCcw } from 'lucide-react';
 import { NOTE_KINDS, followUpState, kindLabel, validateNote } from './sponsorNotes';
@@ -60,7 +61,7 @@ export default function SponsorNotes({ sponsor, notes = [], me, staff = [], canW
         <label className="text-xs font-semibold text-slate-600">Catatan<textarea aria-label="Catatan" className="input mt-1.5" rows="2" maxLength={2000} placeholder="Contoh: sudah telefon, akan bayar hujung bulan" value={body} onChange={e => setBody(e.target.value)} /></label>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-xs font-semibold text-slate-600">Susulan pada (pilihan)<input aria-label="Tarikh susulan" type="date" min={today} className="input mt-1.5 !w-auto" value={followUpOn} onChange={e => setFollowUpOn(e.target.value)} /></label>
+        <label className="text-xs font-semibold text-slate-600">Susulan pada (pilihan)<DateField aria-label="Tarikh susulan" min={today} className="input mt-1.5 !w-auto" value={followUpOn} onChange={next => setFollowUpOn(next)} /></label>
         {followUpOn && <label className="text-xs font-semibold text-slate-600">Tugasan kepada<select aria-label="Tugasan kepada" className="input mt-1.5 !w-auto" value={assignee} onChange={e => setAssignee(e.target.value)}><option value="">Sesiapa dalam pasukan</option>{people.map(p => <option key={p.id} value={p.id}>{p.name}{p.id === me?.id ? ' (saya)' : ''}</option>)}</select></label>}
         <button disabled={busy === 'add'} className="btn btn-primary ml-auto text-xs disabled:opacity-50">Simpan catatan</button>
       </div>

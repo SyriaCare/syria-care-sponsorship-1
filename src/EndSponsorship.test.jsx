@@ -17,7 +17,7 @@ describe('borang henti tajaan', () => {
   it('menghantar tarikh, sebab dan catatan', async () => {
     const onSave = vi.fn(async () => true);
     render(<EndSponsorshipForm orphan={orphan} sponsorName="Ahmad" onSave={onSave} onClose={() => {}} />);
-    fireEvent.change(screen.getByLabelText('Tarikh berhenti'), { target: { value: '2026-02-01' } });
+    fireEvent.change(screen.getByLabelText('Tarikh berhenti', { selector: 'input' }), { target: { value: '2026-02-01' } });
     fireEvent.change(screen.getByLabelText('Sebab berhenti'), { target: { value: 'contract_ended' } });
     fireEvent.change(screen.getByLabelText('Catatan'), { target: { value: '  Tidak mahu memperbaharui  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Henti Tajaan' }));
