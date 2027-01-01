@@ -1,3 +1,4 @@
+import { DateField } from './ui/DatePicker.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import AnimatedCounter from './ui/AnimatedCounter.jsx';
@@ -187,7 +188,7 @@ function OrphanForm({ orphan, sponsors, ngos = [], onSave, onClose, focusSponsor
         <label className="text-xs font-semibold text-slate-600">Bulan Tamat<select className="input mt-1.5" value={form.endOfContract} onChange={e => set('endOfContract', e.target.value)}><option value="">Pilih bulan</option>{['JANUARI','FEBRUARI','MAC','APRIL','MEI','JUN','JULAI','OGOS','SEPTEMBER','OKTOBER','NOVEMBER','DISEMBER'].map(m => <option key={m}>{m}</option>)}</select></label>
         <label className="text-xs font-semibold text-slate-600">Tahun Tamat<input type="number" min="2025" max="2030" className="input mt-1.5" value={form.contractYear} onChange={e => set('contractYear', e.target.value)} placeholder="2026" /></label>
       </div>
-      <label className="mt-3 block text-xs font-semibold text-slate-600">Tarikh Mula<input type="date" className="input mt-1.5" value={form.startDate} onChange={e => set('startDate', e.target.value)} /></label>
+      <label className="mt-3 block text-xs font-semibold text-slate-600">Tarikh Mula<DateField aria-label="Tarikh Mula" className="input mt-1.5" value={form.startDate} onChange={next => set('startDate', next)} /></label>
     </div>
 
     {/* CATATAN */}
@@ -204,7 +205,7 @@ function SponsorAssignForm({ orphan, sponsors, onSave, onClose }) {
     <SponsorPicker sponsors={sponsors.filter(s => s.active !== false || s.id === orphan.sponsorId)} value={form.sponsorId} allowNone={!orphan.sponsorId} onChange={sponsorId => setForm({ ...form, sponsorId })} />
     <p className="rounded-lg bg-teal-50 p-3 text-xs leading-relaxed text-teal-700">Satu penaja boleh menaja lebih daripada seorang anak. Untuk menghentikan tajaan, gunakan butang “Henti Tajaan” pada profil anak supaya tarikh dan sebab direkod.</p>
     <div><p className="text-xs font-semibold text-slate-600">Tempoh komitmen tajaan</p><div className="mt-2 grid grid-cols-2 gap-3">{[6, 12].map(months => <button type="button" key={months} onClick={() => setForm({ ...form, durationMonths: months })} className={`rounded-xl border p-4 text-left transition ${Number(form.durationMonths) === months ? 'border-teal-500 bg-teal-50 ring-2 ring-teal-100' : 'border-slate-200 bg-white hover:bg-slate-50'}`}><span className={`text-xl font-bold ${Number(form.durationMonths) === months ? 'text-teal-700' : 'text-slate-700'}`}>{months} bulan</span><span className="mt-1 block text-[11px] text-slate-400">Bayaran setiap bulan</span></button>)}</div><p className="mt-2 text-[11px] text-slate-400">Tamat pada {formatDate(addMonths(form.startDate, Number(form.durationMonths)))}. Tiada bayaran lump sum diperlukan.</p></div>
-    <label className="block text-xs font-semibold text-slate-600">Tarikh mula<input required type="date" className="input mt-1.5" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })} /></label>
+    <label className="block text-xs font-semibold text-slate-600">Tarikh mula<DateField aria-label="Tarikh mula" required className="input mt-1.5" value={form.startDate} onChange={next => setForm({ ...form, startDate: next })} /></label>
     <div className="flex justify-end gap-2"><button type="button" className="btn btn-light" onClick={onClose}>Batal</button><button className="btn btn-primary"><HeartHandshake size={16} />Simpan Penaja</button></div>
   </form>;
 }

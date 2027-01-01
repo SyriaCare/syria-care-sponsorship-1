@@ -1,3 +1,4 @@
+import { MonthField } from './ui/DatePicker.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, MessageCircle, Search, Send, X } from 'lucide-react';
 import { buildReminderGroups, reminderSubject, sponsorReminderMessage } from './reminders';
@@ -106,7 +107,7 @@ export default function Reminders({ orphans, sponsors, payments = [], reminderLo
 
     <div className="card overflow-hidden">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3 border-b border-slate-100 px-5 pb-4 pt-5">
-        <label className="text-xs font-semibold text-slate-500">Bulan<input aria-label="Bulan peringatan" type="month" max={thisMonth} value={chosenMonth} onChange={e => setMonth(e.target.value || thisMonth)} className="input mt-1 !w-auto !py-2 text-xs" /></label>
+        <label className="text-xs font-semibold text-slate-500">Bulan<MonthField aria-label="Bulan peringatan" max={thisMonth} value={chosenMonth} onChange={next => setMonth(next || thisMonth)} className="input mt-1 !w-auto !py-2 text-xs" /></label>
         <div><p className="mb-1 text-xs font-semibold text-slate-500">Jenis peringatan</p><SegmentedControl label="Jenis peringatan" value={kind} onValueChange={setKind} options={KINDS} /></div>
         {kind !== 'contract' && <div><p className="mb-1 text-xs font-semibold text-slate-500">Status bayaran</p><SegmentedControl label="Status bayaran" value={payState} onValueChange={setPayState} options={PAY_STATES} /></div>}
         <button type="button" disabled={!queue.length} onClick={() => setBulk({ skipReminded: true })} className="btn btn-primary ml-auto text-xs disabled:opacity-40" title={queue.length ? 'Hantar kepada semua penaja dalam senarai satu demi satu' : 'Tiada penaja dengan nombor WhatsApp sah untuk diingatkan'}><Send size={15} />Ingatkan semua ({queue.length})</button>

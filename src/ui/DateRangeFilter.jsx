@@ -1,3 +1,4 @@
+import { DateField } from './DatePicker.jsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarDays, Check, ChevronDown } from 'lucide-react';
 import { ALL_DATES, DATE_PRESETS, customRangeError, isRangeActive, rangeLabel, resolveRange } from '../dateRange';
@@ -42,7 +43,8 @@ export default function DateRangeFilter({ value = ALL_DATES, onChange, label = '
 
   useEffect(() => {
     if (!open) return undefined;
-    const onDown = e => { if (root.current && !root.current.contains(e.target)) close(); };
+    // The calendar popup is rendered outside this panel but belongs to it.
+    const onDown = e => { if (root.current && !root.current.contains(e.target) && !e.target.closest?.('[data-date-popup]')) close(); };
     const onKey = e => { if (e.key === 'Escape') { close(); root.current?.querySelector('[data-trigger]')?.focus(); } };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
@@ -76,8 +78,8 @@ export default function DateRangeFilter({ value = ALL_DATES, onChange, label = '
         </ul>
         <div className="p-4">
           <p className="eyebrow">Julat sendiri</p>
-          <label className="mt-3 block text-xs font-semibold text-slate-600">Dari<input type="date" aria-label={`${label} dari`} value={from} max={to || undefined} onChange={e => { setFrom(e.target.value); setError(''); }} className="input mt-1.5 !py-2.5" /></label>
-          <label className="mt-3 block text-xs font-semibold text-slate-600">Hingga<input type="date" aria-label={`${label} hingga`} value={to} min={from || undefined} onChange={e => { setTo(e.target.value); setError(''); }} className="input mt-1.5 !py-2.5" /></label>
+          <label className="mt-3 block text-xs font-semibold text-slate-600">Dari<DateField aria-label={`${label} dari`} value={from} max={to || undefined} onChange={next => { setFrom(next); setError(''); }} className="input mt-1.5 !py-2.5" /></label>
+          <label className="mt-3 block text-xs font-semibold text-slate-600">Hingga<DateField aria-label={`${label} hingga`} value={to} min={from || undefined} onChange={next => { setTo(next); setError(''); }} className="input mt-1.5 !py-2.5" /></label>
           {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-2.5 text-[11px] text-red-600">{error}</p>}
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={apply} className="btn btn-primary flex-1 !py-2.5 text-xs">Terapkan</button>

@@ -1,3 +1,4 @@
+import { DateField } from './ui/DatePicker.jsx';
 import { useMemo, useRef, useState } from 'react';
 import { FileDown, Paperclip, Pencil, Receipt, Trash2 } from 'lucide-react';
 import ConfirmDialog from './ui/ConfirmDialog.jsx';
@@ -72,7 +73,7 @@ export function EditPayment({ payment, onSave, onClose }) {
   return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-label="Edit bayaran"><form onSubmit={submit} className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-2xl">
     <div><h2 className="text-lg font-bold">Edit Bayaran</h2><p className="mt-1 text-xs text-slate-400">{monthLabel(payment.month)} · {payment.orphanName}</p></div>
     <label className="block text-xs font-semibold text-slate-600">{imported && payment.prepaid ? 'Baki prabayar (RM)' : 'Jumlah (RM)'}<input aria-label="Jumlah bayaran" required type="number" min="1" step="0.01" className="input mt-1.5" value={form.amount} onChange={e => set('amount', e.target.value)} /></label>
-    <label className="block text-xs font-semibold text-slate-600">Tarikh diterima<input aria-label="Tarikh bayaran" required={!imported} disabled={dateLocked} type="date" className="input mt-1.5" value={form.paidAt} onChange={e => set('paidAt', e.target.value)} /></label>
+    <label className="block text-xs font-semibold text-slate-600">Tarikh diterima<DateField aria-label="Tarikh bayaran" required={!imported} disabled={dateLocked} className="input mt-1.5" value={form.paidAt} onChange={next => set('paidAt', next)} /></label>
     <label className="block text-xs font-semibold text-slate-600">Kaedah bayaran<select aria-label="Kaedah bayaran" className="input mt-1.5" value={form.method} onChange={e => set('method', e.target.value)}>{methods.map(m => <option key={m}>{m}</option>)}</select></label>
     <label className="block text-xs font-semibold text-slate-600">Rujukan<input aria-label="Rujukan bayaran" className="input mt-1.5" value={form.reference} onChange={e => set('reference', e.target.value)} /></label>
     {imported && <p className="text-[11px] text-slate-400">Rekod lama (diimport). {dateLocked ? 'Bulan ini dilindungi bayaran terdahulu, jadi tarikh tidak perlu diisi.' : 'Biarkan tarikh kosong jika tidak diketahui.'}</p>}

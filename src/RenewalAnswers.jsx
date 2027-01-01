@@ -1,3 +1,4 @@
+import { DateField } from './ui/DatePicker.jsx';
 import { useMemo, useState } from 'react';
 import { Check, Loader2, RefreshCw } from 'lucide-react';
 import { latestRenewal, proposeRenewal, renewalState } from './renewal';
@@ -27,7 +28,7 @@ export function RenewDialog({ request, orphans, today = TODAY, onConfirm, onClos
       <ul className="mt-4 space-y-3">{plans.map(p => <li key={p.code} className="rounded-xl border border-slate-100 p-3">
         <div className="flex items-baseline justify-between gap-2"><p className="text-sm font-semibold">{p.name} <span className="text-[11px] font-normal text-slate-400">{p.code}</span></p>{p.autoDebit && <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">AutoInfaq / SI</span>}</div>
         <div className="mt-2 grid grid-cols-2 gap-3">
-          <label className="text-[11px] font-semibold text-slate-500">Tarikh mula<input aria-label={`Tarikh mula ${p.name}`} type="date" className="input mt-1 !py-2 text-xs" value={p.startDate} onChange={e => set(p.code, { startDate: e.target.value })} /></label>
+          <label className="text-[11px] font-semibold text-slate-500">Tarikh mula<DateField aria-label={`Tarikh mula ${p.name}`} className="input mt-1 !py-2 text-xs" value={p.startDate} onChange={next => set(p.code, { startDate: next })} /></label>
           <label className="text-[11px] font-semibold text-slate-500">Tempoh<select aria-label={`Tempoh ${p.name}`} className="input mt-1 !py-2 text-xs" value={p.durationMonths} onChange={e => set(p.code, { durationMonths: Number(e.target.value) })}><option value={6}>6 bulan</option><option value={12}>12 bulan</option></select></label>
         </div>
         <p className="mt-2 text-[11px] text-slate-500">Tamat: <strong>{/^\d{4}-\d{2}-\d{2}$/.test(p.startDate) ? day(addMonths(p.startDate, Number(p.durationMonths))) : '-'}</strong></p>
