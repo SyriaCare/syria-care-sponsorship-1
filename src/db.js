@@ -1,3 +1,4 @@
+import { isImportedId } from './payments';
 // Loads the workspace from Supabase and maps rows to the shapes the UI already uses.
 // Row Level Security decides what each signed-in user can read.
 import { malayMessage } from './malayError';
@@ -187,10 +188,10 @@ async function loadReminderLog() {
   return error ? [] : data || [];
 }
 
-/** payment id -> proof path, for the payments the signed-in user may see (a sponsor only gets their own). */
+/** Proof and reference by payment id, and by child/sponsor/month for imported months (a sponsor only gets their own). */
 async function loadProofs() {
-  const { data, error } = await supabase.from('payments').select('id, proof_path').not('proof_path', 'is', null).limit(5000);
-  return error ? new Map() : new Map((data || []).map(r => [r.id, r.proof_path]));
+  const { data, error } = await supabase.from('payments').select('id, orphan_id, sponsor_id, year, month, proof_path, reference_number').or('proof_path.not.is.null,reference_number.not.is.null').limit(5000);
+  return new Map(error ? [] : (data || []).flatMap(r => [[r.id, r], [`${r.orphan_id}:${r.sponsor_id}:${r.year * 12 + r.month - 1}`, r]]));
 }
 
 export function latestReminders(rows) {
@@ -250,7 +251,7 @@ export async function loadWorkspace(session) {
     const month = ym(p.year, p.month);
     return { id: p.id, orphanId: o.id, orphanName: o.name, sponsorId: p.sponsor_id ?? o.sponsorId ?? null, sponsorName: sponsorsById.get(p.sponsor_id)?.name || o.sponsorName,
       month, amount: p.received, balance: p.balance, prepaid: p.received === 0 && p.balance > 0, paidAt: p.payment_date || `${month}-01`, dateKnown: !!p.payment_date,
-      reference: p.reference_number || '', method: p.payment_method || 'Pindahan Bank', actor: 'Import', createdAt: `${month}-01`, proofPath: proofById.get(p.id) || '' };
+      reference: p.reference_number || proofById.get(p.id)?.reference_number || '', method: p.payment_method || 'Pindahan Bank', actor: 'Import', createdAt: `${month}-01`, proofPath: proofById.get(p.id)?.proof_path || '' };
   };
   // payments: months covered (balance > 0). ledgerCells: every cell incl. unpaid zeros, for the masterlist-style grid.
   const known = interpreted.filter(p => byDbId.has(p.orphan_id));
@@ -261,4 +262,30 @@ export async function loadWorkspace(session) {
     ? staffRows.map(s => ({ id: s.user_id, name: s.full_name, email: '', role: STAFF_ROLE_MAP[s.role] || 'viewer', active: s.active }))
     : user.role === 'sponsor' ? [] : [{ id: user.id, name: user.name, email: user.email, role: user.role, active: true }];
   return { user, orphans, sponsors, payments, ledgerCells, staff, ngos, monthlyCounts, reminderLog: latestReminders(reminderRows), notes: noteRows.map(mapNote), onlinePayments: onlineRows.map(r => ({ id: r.id, sponsorId: r.sponsor_id, order: r.order_number, amount: Number(r.amount), status: r.status, error: r.last_error || '', createdAt: r.created_at, paidAt: r.paid_at })), renewals: renewalRows.map(mapRenewal) };
+}
+
+/**
+ * Redo one child's ledger for one sponsor after an imported month was corrected: money received depends on the months before it.
+ * `next` replaces the payment (null removes it). Returns { payments, cells } with balances and received amounts recalculated.
+ */
+export function relistLedger(payments, cells, payment, next, rate) {
+  const mine = c => c.orphanId === payment.orphanId && c.sponsorId === payment.sponsorId;
+  const byMonth = new Map(payments.filter(mine).map(p => [p.month, p]));
+  if (next) byMonth.set(payment.month, next); else byMonth.delete(payment.month);
+  const rows = cells.filter(mine).map(c => {
+    const p = byMonth.get(c.month);
+    const balance = c.month === payment.month ? Number(next?.balance) || 0 : c.balance;
+    const [year, month] = c.month.split('-').map(Number);
+    const recorded = !!p && (p.dateKnown !== false || !isImportedId(p.id));
+    return { year, month, key: c.month, amount: balance, status: balance > 0 ? 'paid' : 'cancelled', payment_date: recorded ? p.paidAt : null, legacy_reference: recorded ? 'APP' : 'ORPHANAID' };
+  });
+  const done = new Map(interpretLedger(rows, rate).map(r => [r.key, r]));
+  const redo = p => {
+    const r = done.get(p.month);
+    return { ...p, amount: r.received, balance: r.balance, prepaid: r.received === 0 && r.balance > 0 };
+  };
+  return {
+    payments: payments.flatMap(p => (!mine(p) ? [p] : p.month === payment.month ? (next ? [redo(next)] : []) : [redo(p)])),
+    cells: cells.map(c => (mine(c) ? { ...c, balance: done.get(c.month).balance, received: done.get(c.month).received } : c)),
+  };
 }

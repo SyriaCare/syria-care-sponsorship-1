@@ -34,3 +34,27 @@ describe('SponsorPayments edit dan padam', () => {
     expect(screen.queryByLabelText(/^Edit bayaran /)).toBeNull();
   });
 });
+
+describe('rekod lama (diimport)', () => {
+  const old = { ...row, id: 'o1:s1:24300', month: '2026-01', method: 'MANUAL', paidAt: '2026-01-01', dateKnown: false };
+  const covered = { ...old, id: 'o1:s1:24301', month: '2026-02', amount: 0, balance: 300, prepaid: true };
+  const view = props => render(<SponsorPayments sponsor={sponsor} orphans={[]} payments={[old, covered]} {...props} />);
+
+  it('boleh diedit tanpa tarikh dan dilampirkan bukti, tetapi tidak dipadam', () => {
+    const onEditPayment = vi.fn(async () => true);
+    view({ onEditPayment, onDeletePayment: vi.fn(), onAttachProof: vi.fn() });
+    expect(screen.getAllByLabelText(/^Edit bayaran /)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^Tambah bukti /)).toHaveLength(2);
+    expect(screen.queryByLabelText(/^Padam bayaran /)).toBeNull();
+    fireEvent.click(screen.getByLabelText(/^Edit bayaran Januari/));
+    fireEvent.change(screen.getByLabelText('Rujukan bayaran'), { target: { value: 'R1' } });
+    fireEvent.click(screen.getByText('Simpan Perubahan'));
+    expect(onEditPayment).toHaveBeenCalledWith(old, { amount: '300', paidAt: '', method: 'MANUAL', reference: 'R1' });
+  });
+  it('bulan prabayar membetulkan baki dan tidak menerima tarikh', () => {
+    view({ onEditPayment: vi.fn(), onDeletePayment: vi.fn() });
+    fireEvent.click(screen.getByLabelText(/^Edit bayaran Februari/));
+    expect(screen.getByLabelText('Jumlah bayaran').value).toBe('300');
+    expect(screen.getByLabelText('Tarikh bayaran').disabled).toBe(true);
+  });
+});

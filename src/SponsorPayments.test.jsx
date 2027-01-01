@@ -30,9 +30,9 @@ describe('bukti pada sejarah pembayaran', () => {
     expect(onAttachProof).toHaveBeenCalledWith(REAL, file);
   });
 
-  it('bulan diimport (id bukan baris sebenar) dan bulan prabayar tiada butang tambah', () => {
+  it('bulan diimport boleh dilampirkan bukti; bulan prabayar bukan diimport tidak', () => {
     render(<SponsorPayments sponsor={sponsor} orphans={orphans} onAttachProof={vi.fn()} payments={[pay('o1:s1:24325'), pay('0b5c7d0e-1111-4222-8333-444455557777', { prepaid: true, amount: 0, month: '2026-10' })]} />);
-    expect(screen.queryByRole('button', { name: /Tambah bukti/ })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /Tambah bukti/ })).toHaveLength(1);
   });
 
   it('penaja (tanpa pengendali) hanya melihat bukti, tidak boleh menambah', () => {
