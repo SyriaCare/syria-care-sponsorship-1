@@ -14,6 +14,8 @@ export function getMonthlyAmount(orphan, sponsor) {
   return Number(orphan.monthlyAmount || sponsor?.monthly || 0);
 }
 
+export const PAYMENT_METHODS = ['CDM', 'Bank Transfer', 'Credit Card', 'Direct Debit'];
+
 export function createPayment({ orphan, sponsor, month, amount, paidAt, reference = '', method = 'Pindahan Bank', actor = 'Admin Syria Care', proofPath = '' }) {
   const key = monthKey(month);
   const value = Number(amount);
