@@ -1,3 +1,4 @@
+import useEscape from './ui/useEscape';
 import ConfirmDialog from './ui/ConfirmDialog.jsx';
 import { useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink, FileSignature, Link2, Mail, MessageCircle, Search, X } from 'lucide-react';
@@ -17,6 +18,7 @@ function StatusBadge({ status }) {
 
 /** Shown once after a link is created: copy it or send it by WhatsApp / email. The plain link is not stored anywhere. */
 export function LinkDialog({ orphan, sponsor, created, emailEnabled = false, onEmail, whatsappEnabled = false, onWhatsapp, onClose }) {
+  useEscape(onClose);
   const [mail, setMail] = useState({ busy: false, message: '', ok: false });
   const [wa, setWa] = useState({ busy: false, message: '', ok: false });
   const link = consentLink(created.token, window.location.origin);

@@ -1,3 +1,4 @@
+import useEscape from './ui/useEscape';
 import { DateField } from './ui/DatePicker.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -78,6 +79,7 @@ function Avatar({ orphan, size = 'h-10 w-10', text = 'text-xs' }) {
 }
 
 function Modal({ title, subtitle, children, onClose }) {
+  useEscape(onClose);
   const reduce = useReducedMotion();
   return <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: motionTokens.duration.fast }} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><motion.div role="dialog" aria-modal="true" aria-label={title} initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={reduce ? { duration: 0.12 } : motionTokens.spring.smooth} className="modal-panel max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl"><div className="flex items-start justify-between border-b border-slate-100 p-6"><div><h2 className="text-xl font-bold">{title}</h2><p className="mt-1 text-sm text-slate-500">{subtitle}</p></div><button onClick={onClose} aria-label="Tutup" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X size={20} /></button></div><div className="p-6">{children}</div></motion.div></motion.div>;
 }
@@ -737,7 +739,7 @@ function Workspace({ data, onLogout }) {
       setPayments(current => [...current, { ...saved, balance: Number(saved.amount), prepaid: false, dateKnown: true }]);
       setLedgerCells(current => [...current.filter(c => !(c.orphanId === saved.orphanId && c.sponsorId === saved.sponsorId && c.month === saved.month)), { orphanId: saved.orphanId, sponsorId: saved.sponsorId, month: saved.month, balance: Number(saved.amount), received: Number(saved.amount) }]);
       setOrphans(current => current.map(o => o.id === saved.orphanId ? { ...o, lastPaymentDate: saved.paidAt, ledger: label ? { ...o.ledger, [label]: Number(saved.amount) } : o.ledger, received: label ? { ...o.received, [label]: Number(saved.amount) } : o.received } : o));
-      notify(message || `Bayaran RM ${saved.amount} berjaya direkodkan.`);
+      notify(message || `Bayaran RM ${Number(saved.amount).toLocaleString('ms-MY')} berjaya direkodkan.`);
       return saved;
     } catch (error) { fail(error); return null; }
   };

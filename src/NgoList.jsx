@@ -1,3 +1,5 @@
+import ConfirmDialog from './ui/ConfirmDialog.jsx';
+import useEscape from './ui/useEscape';
 import { useMemo, useState } from 'react';
 import { Handshake, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import EmptyState from './ui/EmptyState.jsx';
@@ -6,6 +8,7 @@ import { validateNgo } from './ngo';
 const BLANK = { code: '', name: '', fullName: '', country: '', area: '', contactPerson: '', phone: '', email: '', notes: '', active: true };
 
 function NgoForm({ ngo, existing, onSave, onClose }) {
+  useEscape(onClose);
   const [form, setForm] = useState(ngo || BLANK);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,6 +38,7 @@ function NgoForm({ ngo, existing, onSave, onClose }) {
 }
 
 export default function NgoList({ ngos, orphans, canEdit, onSave, onDelete }) {
+  const [removing, setRemoving] = useState(null);
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | ngo
   const counts = useMemo(() => orphans.reduce((acc, o) => { if (o.ngoId) acc[o.ngoId] = (acc[o.ngoId] || 0) + 1; return acc; }, {}), [orphans]);
@@ -57,11 +61,12 @@ export default function NgoList({ ngos, orphans, canEdit, onSave, onDelete }) {
         <td className="px-5 py-3.5 text-right text-sm font-semibold text-slate-700">{count}</td>
         <td className="px-5 py-3.5"><span className={`status ${n.active ? 'status-active' : 'status-inactive'}`}>{n.active ? 'Aktif' : 'Tidak aktif'}</span></td>
         {canEdit && <td className="px-5 py-3.5"><div className="flex justify-end gap-1"><button aria-label={`Kemas kini ${n.name}`} onClick={() => setEditing(n)} className="rounded-lg p-2 text-slate-400 hover:bg-teal-50 hover:text-teal-700"><Pencil size={15} /></button>
-          <button aria-label={`Padam ${n.name}`} disabled={count > 0} title={count > 0 ? `Tidak boleh dipadam: ${count} anak masih di bawah NGO ini` : 'Padam NGO'} onClick={() => { if (window.confirm(`Padam NGO ${n.name} (${n.code})?`)) onDelete(n); }} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 size={15} /></button></div></td>}
+          <button aria-label={`Padam ${n.name}`} disabled={count > 0} title={count > 0 ? `Tidak boleh dipadam: ${count} anak masih di bawah NGO ini` : 'Padam NGO'} onClick={() => setRemoving(n)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 size={15} /></button></div></td>}
       </tr>; })}</tbody></table></div>
       {!visible.length && <EmptyState icon={<Handshake size={22} strokeWidth={1.6} />} title={ngos.length ? 'Tiada NGO ditemui' : 'Belum ada NGO'} description={ngos.length ? 'Cuba tukar carian.' : 'Tambah NGO pertama untuk mula memautkan anak yatim.'} />}
       <div className="border-t border-slate-100 px-5 py-3 text-[11px] text-slate-400">{ngos.length} NGO · {orphans.filter(o => o.ngoId).length} anak dipautkan</div>
     </div>
     {editing && <NgoForm ngo={editing === 'new' ? null : editing} existing={ngos} onSave={save} onClose={() => setEditing(null)} />}
-  </div>;
+  {removing && <ConfirmDialog tone="danger" title="Padam NGO?" message={`${removing.name} (${removing.code}) akan dipadam.`} confirmLabel="Padam" onConfirm={() => { const n = removing; setRemoving(null); onDelete(n); }} onCancel={() => setRemoving(null)} />}
+    </div>;
 }

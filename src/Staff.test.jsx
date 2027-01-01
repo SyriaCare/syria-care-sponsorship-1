@@ -32,12 +32,13 @@ describe('StaffCenter remove', () => {
     const onRemove = vi.fn();
     const me = { id: 'u1', name: 'Boss', role: 'super_admin', active: true, email: 'b@x.com' };
     const other = { id: 'u2', name: 'Nur', role: 'viewer', active: true, email: 'n@x.com', accepted: true };
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
     render(<StaffCenter staffList={[me, other]} currentUser={me} onAdd={() => {}} onEdit={() => {}} onToggle={() => {}} onRemove={onRemove} />);
     expect(screen.getAllByRole('button', { name: /Padam staf/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Padam staf Nur' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Batal' }));
     expect(onRemove).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Padam staf Nur' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Padam' }));
     expect(onRemove).toHaveBeenCalledWith(other);
   });
 });

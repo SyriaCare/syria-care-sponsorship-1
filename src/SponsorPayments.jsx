@@ -1,3 +1,4 @@
+import useEscape from './ui/useEscape';
 import { DateField } from './ui/DatePicker.jsx';
 import { useMemo, useRef, useState } from 'react';
 import { FileDown, Paperclip, Pencil, Receipt, Trash2 } from 'lucide-react';
@@ -54,6 +55,7 @@ export function AttachProof({ payment, onAttach, onNotify }) {
 
 /** Correct the amount, date, method or reference of one payment. */
 export function EditPayment({ payment, onSave, onClose }) {
+  useEscape(onClose);
   const imported = isImportedId(payment.id);
   const undated = imported && payment.dateKnown === false;
   // A date turns an imported month into money received on that day, which would overstate a month covered by an earlier payment.
@@ -70,8 +72,8 @@ export function EditPayment({ payment, onSave, onClose }) {
     setBusy(false);
     if (ok) onClose();
   };
-  return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-label="Edit bayaran"><form onSubmit={submit} className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-2xl">
-    <div><h2 className="text-lg font-bold">Edit Bayaran</h2><p className="mt-1 text-xs text-slate-400">{monthLabel(payment.month)} · {payment.orphanName}</p></div>
+  return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Edit bayaran"><form onSubmit={submit} className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-2xl">
+    <div><h2 className="text-lg font-bold">Kemas Kini Bayaran</h2><p className="mt-1 text-xs text-slate-400">{monthLabel(payment.month)} · {payment.orphanName}</p></div>
     <label className="block text-xs font-semibold text-slate-600">{imported && payment.prepaid ? 'Baki prabayar (RM)' : 'Jumlah (RM)'}<input aria-label="Jumlah bayaran" required type="number" min="1" step="0.01" className="input mt-1.5" value={form.amount} onChange={e => set('amount', e.target.value)} /></label>
     <label className="block text-xs font-semibold text-slate-600">Tarikh diterima<DateField aria-label="Tarikh bayaran" required={!imported} disabled={dateLocked} className="input mt-1.5" value={form.paidAt} onChange={next => set('paidAt', next)} /></label>
     <label className="block text-xs font-semibold text-slate-600">Kaedah bayaran<select aria-label="Kaedah bayaran" className="input mt-1.5" value={form.method} onChange={e => set('method', e.target.value)}>{methods.map(m => <option key={m}>{m}</option>)}</select></label>

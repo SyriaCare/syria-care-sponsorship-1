@@ -5,6 +5,7 @@ import { followUpState, openFollowUps } from './sponsorNotes';
 import { unhandledAnswers } from './renewal';
 import { normalizePhone } from './whatsapp';
 
+const shortDate = d => new Date(`${d}T00:00:00`).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
 const rm = n => `RM ${Number(n || 0).toLocaleString('ms-MY')}`;
 const TOP = 5;
 const unpaidItems = g => g.items.filter(r => r.payment === 'due' || r.payment === 'overdue');
@@ -45,7 +46,7 @@ export function buildTodayActions({ orphans = [], sponsors = [], payments = [], 
     .map(g => ({ sponsorId: g.sponsor.id, name: g.sponsor.name, detail: g.items.filter(r => r.ended).map(r => r.orphan.name).join(', ') })), { label: 'Buka peringatan', preset: { kind: 'contract', payState: 'any' } });
 
   add('contracts', 'Kontrak hampir tamat (60 hari)', 'amber', groups.filter(g => g.items.some(r => r.expiry && !r.ended))
-    .map(g => ({ sponsorId: g.sponsor.id, name: g.sponsor.name, detail: `tamat ${g.items.filter(r => r.expiry && !r.ended).map(r => r.orphan.endDate).sort()[0]}` })), { label: 'Buka peringatan', preset: { kind: 'contract', payState: 'any' } });
+    .map(g => ({ sponsorId: g.sponsor.id, name: g.sponsor.name, detail: `tamat ${g.items.filter(r => r.expiry && !r.ended).map(r => r.orphan.endDate).sort().slice(0, 1).map(shortDate)}` })), { label: 'Buka peringatan', preset: { kind: 'contract', payState: 'any' } });
 
   add('not-reminded', 'Belum diingatkan bulan ini', 'slate', groups.filter(g => actionable(g) && !reminded(g))
     .map(g => ({ sponsorId: g.sponsor.id, name: g.sponsor.name, detail: `${g.items.length} perkara` })), { label: 'Ingatkan', preset: { kind: 'all', payState: 'unpaid', pending: true } });

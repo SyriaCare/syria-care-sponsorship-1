@@ -1,3 +1,4 @@
+import useEscape from './ui/useEscape';
 import { DateField } from './ui/DatePicker.jsx';
 import { useMemo, useState } from 'react';
 import { Check, Loader2, RefreshCw } from 'lucide-react';
@@ -9,6 +10,7 @@ const day = iso => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? `${Number(iso.slice(
 
 /** Lets staff set the new contract for the children a sponsor agreed to continue: start date and length, with the new end date shown. */
 export function RenewDialog({ request, orphans, today = TODAY, onConfirm, onClose }) {
+  useEscape(onClose);
   const initial = useMemo(() => proposeRenewal(request, orphans, today).map(p => ({ code: p.code, name: p.orphan.name, autoDebit: p.autoDebit, startDate: p.startDate, durationMonths: p.durationMonths })), [request, orphans, today]);
   const [plans, setPlans] = useState(initial);
   const [busy, setBusy] = useState(false);
