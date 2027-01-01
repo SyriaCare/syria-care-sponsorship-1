@@ -1,3 +1,4 @@
+import useEscape from './ui/useEscape';
 import { useEffect, useState } from 'react';
 import { ExternalLink, Loader2, Mail, X } from 'lucide-react';
 import { previewEmail, reminderEmailData } from './emailApi';
@@ -14,6 +15,7 @@ import { payLink } from './pay';
  * fallback in the admin's own mail app.
  */
 export default function EmailComposer({ group, today = TODAY, emailEnabled = false, onSend, onFallbackSent, onClose, load = previewEmail }) {
+  useEscape(onClose);
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState('');
   const [state, setState] = useState({ busy: false, done: false, message: '' });

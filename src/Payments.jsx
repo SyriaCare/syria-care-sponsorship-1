@@ -1,3 +1,4 @@
+import useEscape from './ui/useEscape';
 import { DateField, MonthField } from './ui/DatePicker.jsx';
 import { Fragment, useMemo, useState } from 'react';
 import { Banknote, CalendarDays, Check, ChevronDown, FileText, Mail, MessageCircle, Plus, Receipt, Search, WalletCards } from 'lucide-react';
@@ -144,6 +145,7 @@ export default function Payments({ orphans, sponsors, payments, onAdd, actor, on
 }
 
 export function BulkPaymentForm({ orphans, sponsors, payments, month, actor, onAdd, onClose, onSaved }) {
+  useEscape(onClose);
   const [amounts, setAmounts] = useState(() => Object.fromEntries(orphans.map(o => [o.id, String(getMonthlyAmount(o, sponsors.find(s => s.id === o.sponsorId)))])));
   const [paidAt, setPaidAt] = useState(TODAY);
   const [reference, setReference] = useState('');
@@ -193,6 +195,7 @@ export function BulkPaymentForm({ orphans, sponsors, payments, month, actor, onA
 
 
 export function PaymentForm({ orphans, sponsors, payments, initialOrphan, actor, onClose, onSave, onNotify, fixedSponsorId = null, initialMonth = TODAY.slice(0, 7) }) {
+  useEscape(onClose);
   const available = orphans.filter(o => o.sponsorId && (!fixedSponsorId || o.sponsorId === fixedSponsorId));
   const [orphanId, setOrphanId] = useState(initialOrphan?.id || available[0]?.id || '');
   const orphan = orphans.find(o => o.id === orphanId);

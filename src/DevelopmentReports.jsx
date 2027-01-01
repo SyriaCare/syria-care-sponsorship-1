@@ -77,7 +77,7 @@ export default function DevelopmentReports({ orphan, canEdit, onAddReport, onEdi
         <p className="text-[11px] font-semibold text-slate-400">{formatDate(r.date)}{index === 0 && <span className="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] text-teal-700">Terkini</span>}</p>
         {editing === r.id ? <EditReport report={r} urls={urls} onCancel={() => setEditing(null)} onSave={async change => { const ok = await onEditReport(r, change); if (ok) setEditing(null); }} /> : <>
         {(onEditReport || onDeleteReport) && <div className="mt-1 flex gap-3 text-[11px] font-semibold">
-          {onEditReport && <button type="button" onClick={() => setEditing(r.id)} aria-label={`Edit laporan ${formatDate(r.date)}`} className="flex items-center gap-1 text-teal-700"><Pencil size={12} />Edit</button>}
+          {onEditReport && <button type="button" onClick={() => setEditing(r.id)} aria-label={`Edit laporan ${formatDate(r.date)}`} className="flex items-center gap-1 text-teal-700"><Pencil size={12} />Kemas Kini</button>}
           {onDeleteReport && <button type="button" onClick={() => setRemoving(r)} aria-label={`Padam laporan ${formatDate(r.date)}`} className="flex items-center gap-1 text-rose-600"><Trash2 size={12} />Padam</button>}
         </div>}
         {r.content && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700">{r.content}</p>}

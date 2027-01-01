@@ -1,3 +1,4 @@
+import useEscape from './ui/useEscape';
 import { History, Check, ArrowUpRight, UserRoundX, RotateCcw } from 'lucide-react';
 import { getOrphanHistory } from './history';
 import { reasonLabel } from './sponsorshipEnd';
@@ -14,6 +15,7 @@ export function SponsorshipHistory({ orphan, sponsors, compact = false, onSponso
 }
 
 export function SponsorHistoryModal({ sponsor, orphans, onClose }) {
+  useEscape(onClose);
   const entries = orphans.flatMap(o => getOrphanHistory(o, []).map(h => ({ ...h, orphanName: o.name }))).filter(h => h.sponsorId === sponsor.id).sort((a, b) => b.date.localeCompare(a.date));
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"><div role="dialog" aria-modal="true" aria-label={`Sejarah ${sponsor.name}`} className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"><div className="flex items-start justify-between"><div><p className="eyebrow text-teal-600">Rekod tajaan</p><h2 className="mt-2 text-xl font-bold">{sponsor.name}</h2><p className="mt-1 text-xs text-slate-400">{entries.length} rekod sejarah penajaan</p></div><button onClick={onClose} className="btn btn-light !px-3 !py-2 text-xs">Tutup</button></div><div className="mt-6 space-y-3">{entries.map(entry => <div key={entry.id} className="rounded-xl border border-slate-100 p-4"><div className="flex items-start gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-teal-50 text-teal-700"><ArrowUpRight size={17} /></div><div><p className="text-sm font-semibold">{entry.orphanName}</p><p className="mt-1 text-[11px] text-slate-400">{entry.orphanId} · {entry.durationMonths} bulan</p></div></div><div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs"><div><p className="text-[10px] text-slate-400">Tarikh mula</p><p className="mt-1 font-semibold">{date(entry.startDate)}</p></div><div><p className="text-[10px] text-slate-400">Tarikh tamat</p><p className="mt-1 font-semibold">{date(entry.endDate)}</p></div></div><p className="mt-2 text-[10px] text-slate-400">{actions[entry.action]?.[0]} · {date(entry.date)}</p></div>)}{!entries.length && <p className="rounded-xl bg-slate-50 p-5 text-center text-xs text-slate-400">Belum ada sejarah penajaan.</p>}</div></div></div>;
 }

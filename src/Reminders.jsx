@@ -1,3 +1,4 @@
+import useEscape from './ui/useEscape';
 import { MonthField } from './ui/DatePicker.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, MessageCircle, Search, Send, X } from 'lucide-react';
@@ -170,6 +171,7 @@ export default function Reminders({ orphans, sponsors, payments = [], reminderLo
 
 /** Review/edit the message, then open WhatsApp (or the email app) with it filled in. */
 export function ReminderComposer({ group, channel, renewalLink = '', payLink = '', today = TODAY, apiEnabled = false, onSendApi, onClose, onSent }) {
+  useEscape(onClose);
   const [text, setText] = useState(() => sponsorReminderMessage(group, today, { renewalLink, payLink }));
   const [copied, setCopied] = useState(false);
   const [api, setApi] = useState({ busy: false, message: '', ok: false });
@@ -203,6 +205,7 @@ export function ReminderComposer({ group, channel, renewalLink = '', payLink = '
 
 /** "Ingatkan semua": go through the sponsors one by one. Each press of the button opens WhatsApp for one sponsor, so the browser never blocks it. */
 export function BulkReminder({ groups, skipReminded = true, wasReminded = () => false, today = TODAY, getRenewalLink, getPayLink, onSent, onClose }) {
+  useEscape(onClose);
   const [skip, setSkip] = useState(skipReminded);
   const queue = useMemo(() => groups.filter(g => !(skip && wasReminded(g))), [groups, skip, wasReminded]);
   const [index, setIndex] = useState(0);
@@ -246,6 +249,7 @@ export function BulkReminder({ groups, skipReminded = true, wasReminded = () => 
 
 /** Record that the chosen sponsors were reminded (for example after reminding them by phone), so the page stops chasing them this month. */
 export function MarkRemindedDialog({ count, busy, onConfirm, onClose }) {
+  useEscape(onClose);
   const [channel, setChannel] = useState('whatsapp');
   return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Tandakan sudah diingatkan" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
@@ -259,6 +263,7 @@ export function MarkRemindedDialog({ count, busy, onConfirm, onClose }) {
 
 /** What happened after "Hantar Melalui Sistem WhatsApp": nothing sent yet, an error, or a count with the failures listed. */
 export function ApiResultDialog({ result, chosen, channel = 'whatsapp', onClose }) {
+  useEscape(onClose);
   const names = new Map(chosen.map(g => [g.sponsor.id, g.sponsor.name]));
   const failed = (result.results || []).filter(r => !r.ok);
   const sent = (result.results || []).length - failed.length;

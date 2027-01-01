@@ -1,3 +1,4 @@
+import ConfirmDialog from './ui/ConfirmDialog.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Loader2, RotateCcw } from 'lucide-react';
 import { MESSAGE_DEFS, MAX_BODY, fill, validateBody } from '../supabase/functions/_shared/messageDefs.ts';
@@ -6,6 +7,7 @@ import { loadMessageTemplates, resetMessageTemplate, saveMessageTemplate } from 
 const dateText = iso => { try { return new Date(iso).toLocaleString('ms-MY', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
 
 function Editor({ def, saved, canEdit, onSaved, onNotify }) {
+  const [resetting, setResetting] = useState(false);
   const current = saved?.body ?? def.body;
   const [text, setText] = useState(current);
   const [busy, setBusy] = useState(false);
@@ -53,7 +55,8 @@ function Editor({ def, saved, canEdit, onSaved, onNotify }) {
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
       <p className="text-[11px] text-slate-400">{saved ? `Dikemas kini ${dateText(saved.updated_at)}` : 'Menggunakan ayat asal sistem.'}</p>
       {canEdit && <div className="flex gap-2">
-        {saved && <button type="button" disabled={busy} onClick={() => { if (window.confirm('Kembalikan kepada ayat asal sistem?')) run(() => resetMessageTemplate(def.key), 'Ayat dikembalikan kepada asal.'); }} className="btn btn-light !px-3 !py-2 text-xs"><RotateCcw size={14} />Kembali ke asal</button>}
+        {saved && <button type="button" disabled={busy} onClick={() => setResetting(true)} className="btn btn-light !px-3 !py-2 text-xs"><RotateCcw size={14} />Kembali ke asal</button>}
+        {resetting && <ConfirmDialog title="Kembali ke ayat asal?" message="Ayat yang anda ubah akan diganti dengan ayat asal sistem." confirmLabel="Kembali ke asal" onConfirm={() => { setResetting(false); run(() => resetMessageTemplate(def.key), 'Ayat dikembalikan kepada asal.'); }} onCancel={() => setResetting(false)} />}
         {dirty && <button type="button" disabled={busy} onClick={() => setText(current)} className="btn btn-light !px-3 !py-2 text-xs">Batal</button>}
         <button type="button" disabled={busy || !dirty || Boolean(problem)} onClick={() => run(() => saveMessageTemplate(def.key, text), 'Ayat disimpan. Mesej seterusnya guna ayat ini.')} className="btn btn-primary !px-3 !py-2 text-xs">{busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}Simpan</button>
       </div>}
