@@ -5,7 +5,7 @@ import { CONTACT } from './consentTerms';
 
 const MONTHS = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 const longDate = d => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : '');
-const TODAY = () => new Date().toISOString().slice(0, 10);
+const TODAY = () => new Date().toLocaleDateString('sv-SE'); // local date, not UTC
 
 const MESSAGES = {
   invalid: ['Pautan tidak sah', 'Pautan ini tidak dikenali. Sila semak bahawa anda menyalin keseluruhan pautan, atau hubungi Syria Care.'],

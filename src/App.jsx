@@ -1,3 +1,4 @@
+import { mergeCsvRecord } from './csvMerge';
 import useEscape from './ui/useEscape';
 import { DateField } from './ui/DatePicker.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -117,7 +118,12 @@ function OrphanForm({ orphan, sponsors, ngos = [], onSave, onClose, focusSponsor
   const autoEndDate = (month, year) => {
     const months = { JANUARI: '01', FEBRUARI: '02', MAC: '03', APRIL: '04', MEI: '05', JUN: '06', JULAI: '07', OGOS: '08', SEPTEMBER: '09', OKTOBER: '10', NOVEMBER: '11', DISEMBER: '12' };
     const m = months[month?.toUpperCase()];
-    return m && year ? `${year}-${m}-28` : '';
+    return m && /^\d{4}$/.test(year) ? `${year}-${m}-${new Date(Number(year), Number(m), 0).getDate()}` : '';
+  };
+  const setEnd = (key, value) => {
+    const next = { ...form, [key]: value };
+    const endDate = autoEndDate(next.endOfContract, String(next.contractYear));
+    setForm({ ...next, endDate: endDate || (!next.endOfContract && !next.contractYear ? '' : form.endDate) });
   };
   return <form onSubmit={e => { e.preventDefault(); onSave({
     ...form,
@@ -148,10 +154,10 @@ function OrphanForm({ orphan, sponsors, ngos = [], onSave, onClose, focusSponsor
       <label className="mt-3 block text-xs font-semibold text-slate-600">Nama Arab<input className="input mt-1.5" value={form.arabicName} onChange={e => set('arabicName', e.target.value)} placeholder="اسم اليتيم بالعربية" /></label>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <label className="text-xs font-semibold text-slate-600">Jantina<select className="input mt-1.5" value={form.gender} onChange={e => set('gender', e.target.value)}><option>Lelaki</option><option>Perempuan</option></select></label>
-        <label className="text-xs font-semibold text-slate-600">Tahun Lahir<input type="number" min="2000" max="2026" className="input mt-1.5" value={form.yearOfBirth} onChange={e => { set('yearOfBirth', e.target.value); set('age', calcAge(e.target.value)); }} placeholder="2015" /></label>
+        <label className="text-xs font-semibold text-slate-600">Tahun Lahir<input type="number" min="2000" max={new Date().getFullYear()} className="input mt-1.5" value={form.yearOfBirth} onChange={e => { set('yearOfBirth', e.target.value); set('age', calcAge(e.target.value)); }} placeholder="2015" /></label>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <label className="text-xs font-semibold text-slate-600">Umur<input type="number" min="1" max="25" className="input mt-1.5" value={form.age} onChange={e => set('age', e.target.value)} /></label>
+        <label className="text-xs font-semibold text-slate-600">Umur<input type="number" min="1" max="25" readOnly={!!form.yearOfBirth} title={form.yearOfBirth ? 'Dikira daripada tahun lahir' : undefined} className="input mt-1.5 read-only:text-slate-400" value={form.age} onChange={e => set('age', e.target.value)} /></label>
         <label className="text-xs font-semibold text-slate-600">Status<select className="input mt-1.5" value={form.status} onChange={e => set('status', e.target.value)}><option value="active">Aktif</option><option value="tabung_yatim">Tabung Yatim</option><option value="inactive">Tidak aktif</option></select></label>
       </div>
     </div>
@@ -170,12 +176,7 @@ function OrphanForm({ orphan, sponsors, ngos = [], onSave, onClose, focusSponsor
     {/* MAKLUMAT PENAJA */}
     <div className="rounded-xl border border-slate-100 p-4">
       <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Maklumat Penaja</p>
-      <label className="block text-xs font-semibold text-slate-600">Nama Penaja / Syarikat<input className="input mt-1.5" value={form.sponsorName} onChange={e => set('sponsorName', e.target.value)} placeholder="Nama penaja" /></label>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <label className="text-xs font-semibold text-slate-600">No. Telefon<input className="input mt-1.5" value={form.sponsorTel} onChange={e => set('sponsorTel', e.target.value)} placeholder="6012-345 6789" /></label>
-        <label className="text-xs font-semibold text-slate-600">Emel<input type="email" className="input mt-1.5" value={form.sponsorEmail} onChange={e => set('sponsorEmail', e.target.value)} placeholder="email@contoh.my" /></label>
-      </div>
-      <label className="mt-3 block text-xs font-semibold text-slate-600">Alamat<textarea className="input mt-1.5" rows="2" value={form.sponsorAddress} onChange={e => set('sponsorAddress', e.target.value)} /></label>
+      <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">{form.sponsorId ? <><p className="font-semibold text-slate-700">{form.sponsorName}</p><p className="mt-0.5">{[form.sponsorTel, form.sponsorEmail].filter(Boolean).join(' · ')}</p></> : <p className="font-semibold text-slate-700">Belum ada penaja</p>}<p className="mt-1.5 text-[11px] text-slate-400">Pilih atau tukar penaja melalui butang “Tetapkan Penaja”. Telefon, emel dan alamat diubah di profil penaja.</p></div>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <label className="text-xs font-semibold text-slate-600">Jenis Bayaran<select className="input mt-1.5" value={form.typeOfPayment} onChange={e => set('typeOfPayment', e.target.value)}><option value="MANUAL">Manual</option><option value="ONPAY">ONPAY</option><option value="AUTOINFAQ">AutoInfaq</option><option value="SI">Arahan Tetap (SI)</option><option value="EMAIL">Emel</option></select></label>
         <label className="text-xs font-semibold text-slate-600">Mod Bayaran<select className="input mt-1.5" value={form.modeOfPayment} onChange={e => set('modeOfPayment', e.target.value)}><option value="MONTHLY">Bulanan</option><option value="6 MONTHS">6 bulan</option><option value="1 YEAR">1 tahun</option></select></label>
@@ -187,8 +188,8 @@ function OrphanForm({ orphan, sponsors, ngos = [], onSave, onClose, focusSponsor
     <div className="rounded-xl border border-slate-100 p-4">
       <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Tempoh Tajaan</p>
       <div className="grid grid-cols-2 gap-3">
-        <label className="text-xs font-semibold text-slate-600">Bulan Tamat<select className="input mt-1.5" value={form.endOfContract} onChange={e => set('endOfContract', e.target.value)}><option value="">Pilih bulan</option>{['JANUARI','FEBRUARI','MAC','APRIL','MEI','JUN','JULAI','OGOS','SEPTEMBER','OKTOBER','NOVEMBER','DISEMBER'].map(m => <option key={m}>{m}</option>)}</select></label>
-        <label className="text-xs font-semibold text-slate-600">Tahun Tamat<input type="number" min="2025" max="2030" className="input mt-1.5" value={form.contractYear} onChange={e => set('contractYear', e.target.value)} placeholder="2026" /></label>
+        <label className="text-xs font-semibold text-slate-600">Bulan Tamat<select className="input mt-1.5" value={form.endOfContract} onChange={e => setEnd('endOfContract', e.target.value)}><option value="">Pilih bulan</option>{['JANUARI','FEBRUARI','MAC','APRIL','MEI','JUN','JULAI','OGOS','SEPTEMBER','OKTOBER','NOVEMBER','DISEMBER'].map(m => <option key={m}>{m}</option>)}</select></label>
+        <label className="text-xs font-semibold text-slate-600">Tahun Tamat<input type="number" min="2025" max="2040" className="input mt-1.5" value={form.contractYear} onChange={e => setEnd('contractYear', e.target.value)} placeholder="2026" /></label>
       </div>
       <label className="mt-3 block text-xs font-semibold text-slate-600">Tarikh Mula<DateField aria-label="Tarikh Mula" className="input mt-1.5" value={form.startDate} onChange={next => set('startDate', next)} /></label>
     </div>
@@ -315,7 +316,7 @@ function csvToOrphans(text, sponsors) {
     if (!id) id = `IMP-${String(index + 1).padStart(3, '0')}`;
     if (seen.has(id)) { skipped.push(`Baris ${line}: kod ${id} berulang.`); return; }
     seen.add(id);
-    const gender = genderFromCsv(get('gender'));
+    const gender = get('gender') ? genderFromCsv(get('gender')) : '';
     const endOfContract = csvKey(get('endOfContract'));
     const contractYear = csvNumber(get('contractYear'));
     const month = monthNumber(endOfContract);
@@ -326,7 +327,7 @@ function csvToOrphans(text, sponsors) {
     ledgerColumns.forEach(([at, key]) => { const amount = csvAmount(cells[at]); if (amount > 0) { ledger[key] = amount; monthlyAmount = amount; } });
     records.push({
       id, name, arabicName: get('arabicName'), photoId: get('photoId') || id,
-      status: orphanStatusFromCsv(get('status')), ngo: csvKey(get('ngo')), scCode: get('scCode'),
+      status: get('status') ? orphanStatusFromCsv(get('status')) : '', ngo: csvKey(get('ngo')), scCode: get('scCode'),
       gender, yearOfBirth: csvNumber(get('yearOfBirth')), age: csvNumber(get('age')),
       fatherName: get('fatherName'), motherName: get('motherName'), location: csvKey(get('location')),
       ...(sponsor ? { sponsorId: sponsor.id } : {}),
@@ -702,8 +703,8 @@ function Workspace({ data, onLogout }) {
   };
   const importOrphans = async (records, mode = 'merge') => {
     try {
-      const rows = await upsertOrphanRecords(records);
       const byCode = new Map(orphans.map(o => [o.id, o]));
+      const rows = await upsertOrphanRecords(records.map(r => mergeCsvRecord(byCode.get(r.id), r, ngos)));
       setOrphans(current => { const merged = new Map(current.map(o => [o.dbId, o])); rows.forEach(row => merged.set(row.id, fromRow(row, byCode.get(row.external_id)))); return [...merged.values()]; });
       notify(`${rows.length} rekod CSV disimpan ke pangkalan data.${mode === 'replace' ? ' Rekod sedia ada yang tiada dalam CSV tidak dipadam.' : ''} Lajur bayaran bulanan dalam CSV tidak diimport.`);
     } catch (error) { fail(error); }
@@ -838,7 +839,7 @@ function Workspace({ data, onLogout }) {
   const saveNgo = async form => {
     try {
       const row = await saveNgoRecord(form);
-      const next = { id: row.id, code: row.code, name: row.name, fullName: row.full_name || '', country: row.country || '', contactPerson: row.contact_person || '', phone: row.phone || '', email: row.email || '', notes: row.notes || '', active: row.active !== false };
+      const next = { id: row.id, code: row.code, name: row.name, fullName: row.full_name || '', country: row.country || '', area: row.area || '', contactPerson: row.contact_person || '', phone: row.phone || '', email: row.email || '', notes: row.notes || '', active: row.active !== false };
       setNgos(current => (current.some(n => n.id === next.id) ? current.map(n => (n.id === next.id ? next : n)) : [...current, next]).sort((a, b) => a.code.localeCompare(b.code, 'ms', { numeric: true })));
       setOrphans(current => current.map(o => (o.ngoId === next.id ? { ...o, ngo: next.name, ngoCode: next.code } : o)));
       notify(form.id ? `NGO ${next.name} berjaya dikemas kini.` : `NGO ${next.name} berjaya ditambah.`);

@@ -48,7 +48,7 @@ export function orphanToRow(o) {
   return {
     external_id: text(o.id), name: text(o.name), arabic_name: text(o.arabicName), photo_id: text(o.photoId),
     ngo_id: o.ngoId || null, ngo: text(o.ngo)?.toUpperCase() ?? null, sc_code: text(o.scCode), gender: o.gender === 'Perempuan' ? 'Perempuan' : 'Lelaki',
-    year_of_birth: numberOrNull(o.yearOfBirth), father_name: text(o.fatherName), mother_name: text(o.motherName), location: text(o.location),
+    year_of_birth: numberOrNull(o.yearOfBirth), age: numberOrNull(o.age), father_name: text(o.fatherName), mother_name: text(o.motherName), location: text(o.location),
     sponsor_id: o.sponsorId || null, payment_type: text(o.typeOfPayment), payment_mode: text(canonicalMode(o.modeOfPayment)), documents_to_send: text(o.toSend),
     import_notes: text(o.notes), sponsorship_start: dateOrNull(o.startDate), sponsorship_end: dateOrNull(o.endDate),
     monthly_amount: numberOrNull(o.monthlyAmount), status, source_status: sourceStatus,
@@ -333,7 +333,7 @@ export async function insertReportRecord({ orphan, content, userId, files = [] }
     }
     const saved = await run(supabase.from('development_reports').insert({
       ...(id ? { id } : {}), orphan_id: orphan.dbId, title: 'Laporan perkembangan', content: String(content).trim(), photos,
-      report_date: now.toISOString().slice(0, 10), year: now.getFullYear(), quarter: Math.floor(now.getMonth() / 3) + 1, created_by: userId || null,
+      report_date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`, year: now.getFullYear(), quarter: Math.floor(now.getMonth() / 3) + 1, created_by: userId || null,
     }).select('id, orphan_id, title, content, photos, report_date, created_at').single());
     audit('report.create', 'development_reports', saved.id, { orphan: orphan.id, photos: photos.length });
     return saved;
