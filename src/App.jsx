@@ -17,7 +17,7 @@ import { HeartHandshake, Users, Bell, Search, Plus, ChevronDown, ChevronUp, Menu
 import { getSponsorshipStatus, sortOrphans, TODAY } from './domain';
 import { addMonths, getReminders } from './reminders';
 import Reminders from './Reminders.jsx';
-import { loadWorkspace, mapOrphan, mapHistory, mapReport, ledgerLabel } from './db';
+import { loadWorkspace, mapOrphan, mapHistory, mapReport, ledgerLabel, relistLedger } from './db';
 import { saveNgoRecord, deleteNgoRecord, saveOrphanRecord, upsertOrphanRecords, saveSponsorRecord, insertPaymentRecord, updatePaymentRecord, deletePaymentRecord, insertHistoryRecord, insertReportRecord, updateReportRecord, deleteReportRecord, insertNoteRecord, setFollowUpDone, logRemindersBulk, deleteSponsorRecord, setSponsorActiveRecord, updateStaffRecord, logReminder, uploadProof, removeProof, attachProofToPayments, createConsentLink, revokeConsentLink, fetchConsentRequest } from './dbWrite';
 import { supabaseConfigured } from './supabase';
 import { readPhoto } from './photo';
@@ -52,7 +52,7 @@ import MasterlistDashboard from './MasterlistDashboard.jsx';
 import NgoList from './NgoList.jsx';
 import { exportToCSV, exportToExcel, exportFilename, exportErrorText, ORPHAN_COLUMNS, SPONSOR_COLUMNS } from './export.js';
 import { buildAnnualReport, REPORT_MONTHS, REPORT_MONTH_SHORT } from './annualReport.js';
-import { createPayment, getMonthPayment } from './payments';
+import { isImportedId, createPayment, getMonthPayment } from './payments';
 import { getSession, logout, onAuthChange, otpStatus } from './auth';
 import OtpPage from './OtpPage.jsx';
 import MessageTemplates from './MessageTemplates.jsx';
@@ -753,6 +753,21 @@ function Workspace({ data, onLogout }) {
   };
   // Keep the ledger grid and the child's month totals in step after a payment is corrected or removed (amount 0 = removed).
   const applyPayment = (payment, next) => {
+    if (isImportedId(payment.id)) {
+      const child = orphans.find(o => o.id === payment.orphanId);
+      const redone = relistLedger(payments, ledgerCells, payment, next, child?.monthlyAmount || 300);
+      setPayments(redone.payments);
+      setLedgerCells(redone.cells);
+      const mine = redone.cells.filter(c => c.orphanId === payment.orphanId && c.sponsorId === payment.sponsorId);
+      setOrphans(current => current.map(o => {
+        if (o.id !== payment.orphanId) return o;
+        const ledger = { ...o.ledger };
+        const received = { ...o.received };
+        mine.forEach(c => { const label = ledgerLabel(c.month); if (!label) return; if (c.balance > 0) { ledger[label] = c.balance; received[label] = c.received; } else { delete ledger[label]; delete received[label]; } });
+        return { ...o, ledger, received };
+      }));
+      return;
+    }
     const label = ledgerLabel(payment.month);
     const amount = next ? Number(next.amount) : 0;
     const all = payments.flatMap(p => (p.id !== payment.id ? [p] : next ? [next] : []));
@@ -770,7 +785,7 @@ function Workspace({ data, onLogout }) {
   const editPayment = async (payment, change) => {
     try {
       await updatePaymentRecord(payment, change);
-      applyPayment(payment, { ...payment, amount: Number(change.amount), balance: Number(change.amount), paidAt: change.paidAt, method: change.method, reference: change.reference.trim() });
+      applyPayment(payment, { ...payment, amount: Number(change.amount), balance: Number(change.amount), paidAt: change.paidAt || `${payment.month}-01`, dateKnown: !!change.paidAt, method: change.method, reference: change.reference.trim() });
       notify('Rekod bayaran dikemas kini.');
       return true;
     } catch (error) { fail(error); return false; }

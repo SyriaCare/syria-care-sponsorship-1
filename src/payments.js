@@ -105,3 +105,6 @@ export function receiptSource(payments, payment) {
   return payments.filter(p => p.orphanId === payment.orphanId && p.sponsorId === payment.sponsorId && Number(p.amount) > 0 && p.month <= payment.month)
     .reduce((best, p) => (!best || p.month > best.month ? p : best), null);
 }
+
+/** An imported masterlist month has no row id in the app: it is addressed as `orphan:sponsor:monthIndex`. */
+export const isImportedId = id => String(id).includes(':');

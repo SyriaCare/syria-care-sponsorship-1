@@ -7,7 +7,7 @@ import SegmentedControl from './ui/SegmentedControl.jsx';
 import DateRangeFilter from './ui/DateRangeFilter.jsx';
 import { ALL_DATES, isRangeActive } from './dateRange';
 import EmptyState from './ui/EmptyState.jsx';
-import { PAYMENT_METHODS, monthLabel, receiptSource, sponsorPaymentHistory } from './payments';
+import { PAYMENT_METHODS, isImportedId, monthLabel, receiptSource, sponsorPaymentHistory } from './payments';
 import { paginate } from './masterlistStats';
 import { downloadReceipt, receiptBlobUrl } from './lazyPdf.js';
 import { openPdfInNewTab } from './openPdf.js';
@@ -30,9 +30,12 @@ const COLUMNS = [
 ];
 
 const REAL_PAYMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Online (Bayarcash) payments are left as they are; recorded and imported months can be corrected.
+export const canEditPayment = p => (isImportedId(p.id) || (REAL_PAYMENT.test(String(p.id)) && !p.prepaid)) && p.method !== 'Bayarcash';
+export const canAttachProof = p => isImportedId(p.id) || (REAL_PAYMENT.test(String(p.id)) && !p.prepaid);
 
-/** Staff-only: attach a proof to a payment that has none yet. Only real payment rows (not imported ledger months) can carry one. */
-function AttachProof({ payment, onAttach, onNotify }) {
+/** Staff-only: attach a proof to a payment that has none yet. */
+export function AttachProof({ payment, onAttach, onNotify }) {
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
   const choose = async e => {
@@ -49,8 +52,12 @@ function AttachProof({ payment, onAttach, onNotify }) {
 }
 
 /** Correct the amount, date, method or reference of one payment. */
-function EditPayment({ payment, onSave, onClose }) {
-  const [form, setForm] = useState({ amount: String(payment.amount), paidAt: payment.paidAt || '', method: payment.method || '', reference: payment.reference || '' });
+export function EditPayment({ payment, onSave, onClose }) {
+  const imported = isImportedId(payment.id);
+  const undated = imported && payment.dateKnown === false;
+  // A date turns an imported month into money received on that day, which would overstate a month covered by an earlier payment.
+  const dateLocked = undated && payment.amount !== payment.balance;
+  const [form, setForm] = useState({ amount: String(imported ? payment.balance : payment.amount), paidAt: undated ? '' : payment.paidAt || '', method: payment.method || '', reference: payment.reference || '' });
   const [busy, setBusy] = useState(false);
   const set = (key, value) => setForm(current => ({ ...current, [key]: value }));
   // An older record may carry another method; keep it selectable so saving does not change it unasked.
@@ -64,10 +71,11 @@ function EditPayment({ payment, onSave, onClose }) {
   };
   return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-label="Edit bayaran"><form onSubmit={submit} className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-2xl">
     <div><h2 className="text-lg font-bold">Edit Bayaran</h2><p className="mt-1 text-xs text-slate-400">{monthLabel(payment.month)} · {payment.orphanName}</p></div>
-    <label className="block text-xs font-semibold text-slate-600">Jumlah (RM)<input aria-label="Jumlah bayaran" required type="number" min="1" step="0.01" className="input mt-1.5" value={form.amount} onChange={e => set('amount', e.target.value)} /></label>
-    <label className="block text-xs font-semibold text-slate-600">Tarikh diterima<input aria-label="Tarikh bayaran" required type="date" className="input mt-1.5" value={form.paidAt} onChange={e => set('paidAt', e.target.value)} /></label>
+    <label className="block text-xs font-semibold text-slate-600">{imported && payment.prepaid ? 'Baki prabayar (RM)' : 'Jumlah (RM)'}<input aria-label="Jumlah bayaran" required type="number" min="1" step="0.01" className="input mt-1.5" value={form.amount} onChange={e => set('amount', e.target.value)} /></label>
+    <label className="block text-xs font-semibold text-slate-600">Tarikh diterima<input aria-label="Tarikh bayaran" required={!imported} disabled={dateLocked} type="date" className="input mt-1.5" value={form.paidAt} onChange={e => set('paidAt', e.target.value)} /></label>
     <label className="block text-xs font-semibold text-slate-600">Kaedah bayaran<select aria-label="Kaedah bayaran" className="input mt-1.5" value={form.method} onChange={e => set('method', e.target.value)}>{methods.map(m => <option key={m}>{m}</option>)}</select></label>
     <label className="block text-xs font-semibold text-slate-600">Rujukan<input aria-label="Rujukan bayaran" className="input mt-1.5" value={form.reference} onChange={e => set('reference', e.target.value)} /></label>
+    {imported && <p className="text-[11px] text-slate-400">Rekod lama (diimport). {dateLocked ? 'Bulan ini dilindungi bayaran terdahulu, jadi tarikh tidak perlu diisi.' : 'Biarkan tarikh kosong jika tidak diketahui.'}</p>}
     <div className="flex justify-end gap-2 pt-2"><button type="button" onClick={onClose} className="btn btn-light">Batal</button><button disabled={busy} className="btn btn-primary">{busy ? 'Menyimpan...' : 'Simpan Perubahan'}</button></div>
   </form></div>;
 }
@@ -81,8 +89,8 @@ export default function SponsorPayments({ sponsor, orphans, payments, onNotify, 
   const [busy, setBusy] = useState(null);
   const [editing, setEditing] = useState(null);
   const [removing, setRemoving] = useState(null);
-  // Only payments recorded by hand: imported months and online (Bayarcash) payments are left as they are.
-  const editable = p => REAL_PAYMENT.test(String(p.id)) && !p.prepaid && p.method !== 'Bayarcash';
+  // Imported months are not deleted here: later months are worked out from them.
+  const deletable = p => canEditPayment(p) && !isImportedId(p.id);
   const manage = onEditPayment && onDeletePayment;
   const h = useMemo(() => sponsorPaymentHistory(payments, sponsor.id, { year, orphanId, range }), [payments, sponsor.id, year, orphanId, range]);
   const key = `${year}|${orphanId}|${JSON.stringify(range)}`;
@@ -131,9 +139,9 @@ export default function SponsorPayments({ sponsor, orphans, payments, onNotify, 
         <td className="px-4 py-3 text-xs text-slate-500">{p.dateKnown === false ? <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500" title="Dari masterlist: tarikh terima sebenar tidak direkod">Diimport</span> : formatDate(p.paidAt)}</td>
         <td className="px-4 py-3 text-xs text-slate-500">{p.method || '—'}</td>
         <td className="px-4 py-3 text-xs text-slate-500">{p.reference || '—'}</td>
-        <td className="px-4 py-3">{p.proofPath ? <ProofLink path={p.proofPath} onError={onNotify} /> : onAttachProof && REAL_PAYMENT.test(String(p.id)) && !p.prepaid ? <AttachProof payment={p} onAttach={onAttachProof} onNotify={onNotify} /> : <span className="text-xs text-slate-300">—</span>}</td>
+        <td className="px-4 py-3">{p.proofPath ? <ProofLink path={p.proofPath} onError={onNotify} /> : onAttachProof && canAttachProof(p) ? <AttachProof payment={p} onAttach={onAttachProof} onNotify={onNotify} /> : <span className="text-xs text-slate-300">—</span>}</td>
         <td className="px-4 py-3 text-right">{<button onClick={() => receipt(p)} disabled={busy === p.id} aria-label={`Resit ${monthLabel(p.month)} ${p.orphanName}`} title={p.prepaid ? 'Buka resit bayaran asal yang melindungi bulan ini' : 'Buka resit'} className="rounded-lg p-2 text-slate-400 hover:bg-teal-50 hover:text-teal-700 disabled:opacity-40"><FileDown size={15} /></button>}{p.prepaid && <span className="sr-only"> (resit bayaran asal)</span>}</td>
-        {manage && <td className="whitespace-nowrap px-4 py-3 text-right">{editable(p) ? <><button type="button" onClick={() => setEditing(p)} aria-label={`Edit bayaran ${monthLabel(p.month)} ${p.orphanName}`} title="Edit bayaran" className="rounded-lg p-2 text-slate-400 hover:bg-teal-50 hover:text-teal-700"><Pencil size={15} /></button><button type="button" onClick={() => setRemoving(p)} aria-label={`Padam bayaran ${monthLabel(p.month)} ${p.orphanName}`} title="Padam bayaran" className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button></> : <span className="text-xs text-slate-300">—</span>}</td>}
+        {manage && <td className="whitespace-nowrap px-4 py-3 text-right">{canEditPayment(p) ? <><button type="button" onClick={() => setEditing(p)} aria-label={`Edit bayaran ${monthLabel(p.month)} ${p.orphanName}`} title="Edit bayaran" className="rounded-lg p-2 text-slate-400 hover:bg-teal-50 hover:text-teal-700"><Pencil size={15} /></button>{deletable(p) && <button type="button" onClick={() => setRemoving(p)} aria-label={`Padam bayaran ${monthLabel(p.month)} ${p.orphanName}`} title="Padam bayaran" className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button>}</> : <span className="text-xs text-slate-300">—</span>}</td>}
       </tr>)}</tbody></table></div>
       : <EmptyState icon={<Receipt size={22} strokeWidth={1.6} />} title="Tiada bayaran direkod" description={h.count ? 'Tiada bayaran untuk penapis ini.' : 'Bayaran yang direkod untuk penaja ini akan dipaparkan di sini.'} />}
     {h.rows.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3"><p className="text-[11px] text-slate-400">Menunjukkan {view.from}–{view.to} daripada {h.rows.length} bayaran</p><Pagination page={view.page} pageCount={view.pages} onPageChange={n => setPage({ key, n })} label="Halaman sejarah pembayaran" /></div>}

@@ -1,3 +1,4 @@
+import { isImportedId } from './payments';
 // Writes from the app to Supabase. Every write is checked by Row Level Security on the server;
 // these helpers only map UI objects to table rows and turn database errors into clear messages.
 import { malayMessage } from './malayError';
@@ -127,13 +128,20 @@ export async function logRemindersBulk({ groups, channel, by }) {
   return Object.fromEntries((saved || []).map(r => [r.row_id, r.at]));
 }
 
-/** Correct a payment recorded in the app: amount, date, method and reference. The month stays. */
+/** Narrow an update to one payment: by row id, or by child/sponsor/month for an imported month. */
+function onePayment(query, id) {
+  if (!isImportedId(id)) return query.eq('id', id);
+  const [orphanId, sponsorId, index] = String(id).split(':');
+  return query.eq('orphan_id', orphanId).eq('sponsor_id', sponsorId).eq('year', Math.floor(index / 12)).eq('month', (Number(index) % 12) + 1);
+}
+
+/** Correct one payment: amount, date, method and reference. The month stays. An imported month may stay without a date. */
 export async function updatePaymentRecord(payment, change) {
   const amount = Number(change.amount);
   if (!Number.isFinite(amount) || amount <= 0) throw new Error('Jumlah bayaran mesti lebih daripada RM0.');
-  if (!dateOrNull(change.paidAt)) throw new Error('Tarikh bayaran diperlukan.');
-  const saved = await run(supabase.from('payments').update({ amount, payment_date: change.paidAt, payment_method: text(change.method), reference_number: text(change.reference) })
-    .eq('id', payment.id).select('id').single());
+  if (!dateOrNull(change.paidAt) && !isImportedId(payment.id)) throw new Error('Tarikh bayaran diperlukan.');
+  const saved = await run(onePayment(supabase.from('payments').update({ amount, payment_date: dateOrNull(change.paidAt), payment_method: text(change.method), reference_number: text(change.reference) }), payment.id)
+    .select('id').single());
   audit('payment.update', 'payments', saved.id, { from: { amount: payment.amount, paidAt: payment.paidAt, method: payment.method, reference: payment.reference }, to: { amount, paidAt: change.paidAt, method: change.method, reference: change.reference } });
   return saved;
 }
@@ -182,9 +190,12 @@ export async function removeProof(path) {
 /** Point existing payments at a proof (the same file may serve several payments). Only real payment rows can carry one. */
 export async function attachProofToPayments(paymentIds, path) {
   if (!paymentIds.length || !path) throw new Error('Tiada bayaran untuk dilampirkan.');
-  const rows = await run(supabase.from('payments').update({ proof_path: path }).in('id', paymentIds).select('id'));
+  const ids = paymentIds.filter(id => !isImportedId(id));
+  const update = () => supabase.from('payments').update({ proof_path: path });
+  const rows = ids.length ? await run(update().in('id', ids).select('id')) : [];
+  for (const id of paymentIds.filter(isImportedId)) rows.push(...await run(onePayment(update(), id).select('id')));
   if (rows.length !== paymentIds.length) throw new Error('Sebahagian bayaran tidak dijumpai. Muat semula halaman dan cuba lagi.');
-  audit('payment.proof', 'payments', paymentIds[0], { count: paymentIds.length });
+  audit('payment.proof', 'payments', rows[0].id, { count: paymentIds.length });
   return rows;
 }
 
