@@ -82,3 +82,12 @@ describe('carta tambahan', () => {
     expect(paidChildrenPerMonth(payments, ['A1', 'A2'], '2026-11')).toEqual([{ month: '2026-01', total: 2 }]);
   });
 });
+
+describe('carta lokasi', () => {
+  it('memaparkan setiap lokasi, termasuk yang paling sedikit', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ id: `L${i}`, location: i === 11 ? 'GAZA' : `LOKASI ${i}` }));
+    const labels = summarize(rows).byLocation.map(g => g.label);
+    expect(labels).toHaveLength(12);
+    expect(labels).toContain('GAZA');
+  });
+});
