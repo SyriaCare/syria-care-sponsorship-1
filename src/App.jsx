@@ -643,7 +643,7 @@ function Workspace({ data, onLogout }) {
   const fail = error => notify(`Tidak dapat disimpan: ${error.message}`);
   const nextCode = () => { const used = new Set(orphans.map(o => o.id)); let n = orphans.length + 1; while (used.has(`AY-${String(n).padStart(3, '0')}`)) n += 1; return `AY-${String(n).padStart(3, '0')}`; };
   // A saved DB row keeps what lives in other tables (ledger, reports, history, photo) from the previous UI object.
-  const fromRow = (row, prev) => ({ ...mapOrphan(row, sponsorsById, [], ngosById), ledger: prev?.ledger || {}, lastPaymentDate: prev?.lastPaymentDate || '', update: prev?.update || '', reports: prev?.reports || [], received: prev?.received, history: prev?.history, image: prev?.image ?? row.photo_url ?? null });
+  const fromRow = (row, prev) => ({ ...mapOrphan(row, sponsorsById, [], ngosById), ledger: prev?.ledger || {}, lastPaymentDate: prev?.lastPaymentDate || '', update: prev?.update || '', reports: prev?.reports || [], received: prev?.received, history: prev?.history, image: row.image !== undefined ? row.image : prev?.image ?? null });
   const putOrphan = next => setOrphans(current => current.some(o => o.dbId === next.dbId) ? current.map(o => o.dbId === next.dbId ? next : o) : [...current, next]);
 
   const saveOrphan = async (form, { message = 'Profil anak yatim berjaya disimpan.' } = {}) => {
@@ -659,6 +659,7 @@ function Workspace({ data, onLogout }) {
       if (selected?.dbId === next.dbId) setSelected(next);
       setModal(null);
       notify(message);
+      if (row.photoError) fail(new Error(`Profil disimpan, tetapi ${row.photoError.charAt(0).toLowerCase()}${row.photoError.slice(1)}`));
       return next;
     } catch (error) { fail(error); return null; }
   };
